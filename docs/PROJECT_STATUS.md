@@ -17,7 +17,7 @@ Review date: 2026-11-29
 - The user's crash dump identifies a Windows x64 JNI varargs ABI mismatch in `android_log_write()`. The upstream pinned commit contains the matching Windows fix.
 - PR workflow run #131 / [run 46169330499](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46169330499) passed the Windows release/package job.
 - The uploaded smoke artifact was downloaded and inspected: JNI varargs probe present, ANGLE/EGL initialized, Android Activity reached `onResume`, guest UI parsed, and a non-black 576×749 compositor frame showed the NKK smoke-test UI.
-- This is hosted Windows CI evidence only. The original failing APK has not yet been retested on the user's physical Windows 11 laptop. Latest doc-triggered source-build run 46177145959 and packaging run 46177145989 are still in progress. Do not call the runtime stable or universally compatible.
+- This is hosted Windows CI evidence only. The original failing APK has not yet been retested on the user's physical Windows 11 laptop. The current source-build and packaging checks are tracked on PR #11; always check the PR's latest status before relying on a new head. Earlier run 46169330499 passed and its smoke artifact was inspected. Do not call the runtime stable or universally compatible.
 
 ## Feedback and diagnostics
 
