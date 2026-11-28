@@ -17,6 +17,26 @@ The DroidBox WPF shell remains a separate Windows-native product layer.
 
 The source is tracked at `runtime/lunaria` as a pinned Git submodule for this bootstrap step. This is deliberately **not yet a vendored source copy**. It gives us a reproducible baseline while we prepare a complete source import that preserves file history, license notices, and nested dependency pins. Do not remove upstream notices or imply that NKK owns the original Lunaria contributions.
 
+## Crash dump diagnosis and regression verification
+
+The user's 5.09 GB Windows dump was inspected. The exception is `0xC0000005` (read access violation) in `lunaria.exe` at RVA `0x22EDB8`. The faulting instruction reads through an invalid pointer, `0x000000B000000030`.
+
+The instruction and register state match Lunaria's `android_log_write()` JNI varargs path. The old SysV x86-64 layout places `gp_offset=0x30` and `fp_offset=0xB0` in a structure; Windows x64 treats `va_list` as a pointer. Those fields were therefore interpreted as the bogus pointer seen in the dump. Upstream commit `1d538e7e0ddab3074131cfbce6f9d0825764316e` includes Windows x64 pointer-style varargs handling.
+
+### Windows CI verification — 2026-11-28
+
+Draft PR #11 integrates the source-built runtime into the Windows packaging job. GitHub Actions run [46169330499](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46169330499) completed successfully.
+
+The retained smoke-test artifact was inspected, not just the job conclusion:
+
+- The runtime emitted the exact `[java D/DroidBoxSmokeTest] JNI varargs regression probe` log line.
+- ANGLE D3D11 EGL initialized successfully.
+- The NKK smoke-test Activity reached `onResume`; the guest UI parsed without a missing-framework-resource warning.
+- Three compositor frames were captured. The final 576×749 frame was non-black and visibly displayed the DroidBox Android Runtime Test UI.
+- The smoke-test process remained active for the required 8-second observation window and was then stopped by the test harness.
+
+This proves that the source-built runtime passed this specific Windows CI smoke APK and rendered a visible frame on the hosted Windows runner. It does **not** prove that the user's original failing APK works, that the runtime is compatible with arbitrary APKs, or that the same result has been reproduced on the user's physical Windows 11 laptop.
+
 ## Source-build CI
 
 Workflow: `.github/workflows/build-nkk-lunaria-windows.yml`
@@ -26,15 +46,9 @@ Workflow: `.github/workflows/build-nkk-lunaria-windows.yml`
 - Uses the upstream documented Linux-to-Windows UCRT cross-build path (`make dist-cross-win`).
 - Pins the llvm-mingw UCRT toolchain version used by the upstream release helper.
 - Builds with debug information and uploads the ZIP, checksum and build log as a 14-day Actions artifact.
-- The first source build completed successfully on 2026-11-28: Windows x64 package verification and artifact upload passed. The source-built artifact is now the intended input to the DroidBox packaging workflow; the integrated smoke test must still be rerun against this exact binary.
+- The source build and integrated packaging/smoke job passed on 2026-11-28. The packaging workflow consumes the matching source-build artifact and verifies its checksum.
 
 Upstream's own documentation says Windows packages can be produced with `make dist` under MSYS2 UCRT64 or `make dist-cross-win` from Linux. Its published native Windows display/audio status remains experimental, so a successful compile is not an app-compatibility pass.
-
-## Why we are taking ownership of the runtime work
-
-The Windows runtime currently reaches Android Activity startup and initializes EGL/GLES, then exits with Windows access violation `0xC0000005`. The user's repeated Event Viewer reports identify `lunaria.exe` at fault offset `0x22EDB8`. That is a repeatable native crash signature, but the offset alone does not identify the failing function.
-
-We will debug the source build rather than keep swapping prebuilt executables. The first engineering task is to reproduce the crash with symbols and a native call stack, then isolate the responsible subsystem.
 
 ## Product requirements
 
@@ -58,13 +72,14 @@ We will debug the source build rather than keep swapping prebuilt executables. T
 
 ## Phased implementation
 
-1. **Source baseline:** pin Lunaria and every nested submodule; record exact versions and licenses.
-2. **Reproducible Windows build:** build the unmodified source first and retain debug information.
-3. **Crash reproduction:** run the existing DroidBox smoke APK and the reported failing app; capture native stack traces.
-4. **Runtime fork:** move the source into an NKK-maintained source tree (or NKK-owned upstream fork) and preserve MPL-2.0 notices and third-party license files.
-5. **Fix and regression:** fix the crash at its source, add a regression test, and verify on actual Windows 11 hardware.
-6. **DroidBox integration:** replace the downloaded prebuilt runtime only after CI and smoke tests pass.
-7. **Launcher polish:** refine WPF chrome and app-library UX without sacrificing Windows-native window semantics.
+1. **Source baseline:** pinned Lunaria and nested submodule versions; licence notices retained.
+2. **Reproducible Windows build:** source build and checksum artifact verified in CI.
+3. **Crash reproduction:** dump diagnosis identified the Windows x64 JNI varargs ABI mismatch.
+4. **Regression:** the source-built runtime passes the NKK JNI varargs smoke probe and renders a visible frame in hosted Windows CI.
+5. **Actual laptop verification:** still pending; rerun the original failing APK on the user's Windows 11 laptop and capture the result before promoting the runtime.
+6. **Runtime fork:** move the source into an NKK-maintained source tree (or NKK-owned upstream fork) while preserving MPL-2.0 notices and third-party licence files.
+7. **Compatibility expansion:** test input, persistence, graphics, audio, ARM32/ARM64 and representative open-source APKs.
+8. **Release gate:** no stable runtime release until the actual laptop reproducer and supported test set pass.
 
 ## Build notes
 
