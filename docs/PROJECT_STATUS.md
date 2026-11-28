@@ -17,13 +17,13 @@ Review date: 2026-11-29
 - The user's crash dump identifies a Windows x64 JNI varargs ABI mismatch in `android_log_write()`. The upstream pinned commit contains the matching Windows fix.
 - PR workflow run #131 / [run 46169330499](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46169330499) passed the Windows release/package job.
 - The uploaded smoke artifact was downloaded and inspected: JNI varargs probe present, ANGLE/EGL initialized, Android Activity reached `onResume`, guest UI parsed, and a non-black 576×749 compositor frame showed the NKK smoke-test UI.
-- This is hosted Windows CI evidence only. The original failing APK has not yet been retested on the user's physical Windows 11 laptop. Do not call the runtime stable or universally compatible.
+- This is hosted Windows CI evidence only. The original failing APK has not yet been retested on the user's physical Windows 11 laptop. Latest doc-triggered source-build run 46177145959 and packaging run 46177145989 are still in progress. Do not call the runtime stable or universally compatible.
 
 ## Feedback and diagnostics
 
 - A static public feedback page already exists at `feedback/index.html`; it opens a prefilled public GitHub issue after the user continues.
 - Current page has category, version, Windows version, experience and description, but lacks a reproduction-steps field and an explicit acknowledgement that the resulting issue is public.
-- A separate feedback UX PR is being prepared. No diagnostics are silently uploaded by the page.
+- Draft PR #12 adds reproduction steps and an explicit acknowledgement before opening a public issue. Its feedback validation, Python inspector tests and packaging workflow passed. No diagnostics are silently uploaded by the page.
 - Runtime logs remain local until the user explicitly creates and shares a sanitized bundle.
 
 ## Deployment and release
