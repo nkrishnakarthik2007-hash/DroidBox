@@ -72,6 +72,12 @@ public partial class MainWindow : Window
         return bitmap;
     }
 
+    private void AboutButton_Click(object sender, RoutedEventArgs e)
+    {
+        var about = new AboutWindow(_runtimePath) { Owner = this };
+        about.ShowDialog();
+    }
+
     private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void MaximizeWindow_Click(object sender, RoutedEventArgs e)
     {
