@@ -1,0 +1,73 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "apply_windows_runtime_patch.py"
+
+JVM_SOURCE = """#if defined(__APPLE__) && defined(__aarch64__)
+  /* Darwin arm64 uses a pointer to the 8-byte stack vararg slots. */
+  v->ap = (va_list)(uintptr_t)args;
+#elif defined(__x86_64__)
+  struct {
+    unsigned gp_offset, fp_offset;
+    void *overflow, *reg_save;
+"""
+
+BOOT_SOURCE = """window = glfwCreateWindow(width, height, "Lunaria — Preparing application", NULL, NULL);
+if (!use_pbuffer && window) glfwSetWindowTitle(window, "Lunaria");
+"""
+
+
+class WindowsRuntimePatchTests(unittest.TestCase):
+    def make_fixture(self, root: Path, boot_source: str = BOOT_SOURCE) -> None:
+        (root / "src" / "jvm").mkdir(parents=True)
+        (root / "src" / "jvm" / "jvm.c").write_text(JVM_SOURCE, encoding="utf-8")
+        (root / "src" / "luna_boot.c").write_text(boot_source, encoding="utf-8")
+
+    def test_applies_windows_abi_and_droidbox_branding(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_fixture(root)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            jvm = (root / "src" / "jvm" / "jvm.c").read_text(encoding="utf-8")
+            boot = (root / "src" / "luna_boot.c").read_text(encoding="utf-8")
+            self.assertIn("#elif defined(_WIN64) && defined(__x86_64__)", jvm)
+            self.assertIn("v->ap = (va_list)(uintptr_t)args;", jvm)
+            self.assertIn("#elif defined(__x86_64__)", jvm)
+            self.assertIn('"NKK DroidBox — Preparing application"', boot)
+            self.assertIn('glfwSetWindowTitle(window, "NKK DroidBox")', boot)
+            self.assertNotIn('"Lunaria"', boot)
+
+    def test_source_mismatch_fails_without_partially_modifying_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.make_fixture(root, boot_source=BOOT_SOURCE.replace('"Lunaria"', '"Changed upstream"'))
+            jvm_path = root / "src" / "jvm" / "jvm.c"
+            boot_path = root / "src" / "luna_boot.c"
+            original_jvm = jvm_path.read_text(encoding="utf-8")
+            original_boot = boot_path.read_text(encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Expected exactly one match", result.stderr)
+            self.assertEqual(jvm_path.read_text(encoding="utf-8"), original_jvm)
+            self.assertEqual(boot_path.read_text(encoding="utf-8"), original_boot)
+
+
+if __name__ == "__main__":
+    unittest.main()
