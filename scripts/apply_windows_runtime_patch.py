@@ -142,9 +142,9 @@ def main() -> None:
     if header_path.exists():
         raise SystemExit("Refusing to overwrite an existing src/droidbox_elf_compat.h")
     for path, source in updated_sources.items():
-        path.write_text(source, encoding="utf-8", newline="\\n")
+        path.write_text(source, encoding="utf-8", newline="\n")
         print(f"Patched {path}")
-    header_path.write_text(WINDOWS_ELF_HEADER, encoding="utf-8", newline="\\n")
+    header_path.write_text(WINDOWS_ELF_HEADER, encoding="utf-8", newline="\n")
     print(f"Created {header_path}")
     print("NKK DroidBox Windows runtime source patch completed.")
 
