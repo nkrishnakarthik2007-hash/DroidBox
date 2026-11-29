@@ -1,0 +1,37 @@
+<Window x:Class="DroidBox.Windows.AboutWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="About NKK DroidBox" Width="620" Height="650" MinWidth="560" MinHeight="580" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" Background="#0B1020" Foreground="#F4F6FF">
+ <Grid Margin="28">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+   <Border Width="64" Height="64" CornerRadius="19" Background="#655B4AFF" BorderBrush="#A88DFF" BorderThickness="1"><TextBlock Text="N" FontSize="38" FontWeight="Black" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Black"/></Border>
+   <StackPanel Margin="16,3,0,0" VerticalAlignment="Center"><TextBlock Text="NKK DroidBox" FontSize="24" FontWeight="Bold"/><TextBlock Text="ANDROID APPS. WINDOWS FREEDOM." FontSize="10" Foreground="#9DAAC8" FontWeight="Bold" Margin="1,5,0,0"/></StackPanel>
+  </StackPanel>
+  <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+   <StackPanel>
+    <TextBlock Text="About DroidBox" FontSize="17" FontWeight="Bold" Margin="0,0,0,8"/>
+    <TextBlock Text="DroidBox is an NKK-led open-source project exploring how Android apps can run on Windows. It brings your Android package library, app inspection, runtime controls and diagnostics together in one Windows desktop app." TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="12" LineHeight="19"/>
+    <Border Background="#202B45" BorderBrush="#40516F" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,18,0,0">
+     <StackPanel>
+      <TextBlock Text="VERSION &amp; SYSTEM" Foreground="#BEB5FF" FontSize="10" FontWeight="Bold" Margin="0,0,0,10"/>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="145"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <TextBlock Text="DroidBox version" Foreground="#91A0BF" FontSize="11"/><TextBlock x:Name="AppVersionText" Grid.Column="1" FontSize="11" FontWeight="SemiBold"/>
+       <TextBlock Text="Build" Grid.Row="1" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="BuildText" Grid.Row="1" Grid.Column="1" FontSize="11" Margin="0,8,0,0"/>
+       <TextBlock Text="Runtime" Grid.Row="2" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="RuntimeText" Grid.Row="2" Grid.Column="1" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+       <TextBlock Text="Windows" Grid.Row="3" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="WindowsText" Grid.Row="3" Grid.Column="1" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+       <TextBlock Text="Architecture" Grid.Row="4" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="ArchitectureText" Grid.Row="4" Grid.Column="1" FontSize="11" Margin="0,8,0,0"/>
+       <TextBlock Text="Install location" Grid.Row="5" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="InstallText" Grid.Row="5" Grid.Column="1" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
+      </Grid>
+     </StackPanel>
+    </Border>
+    <TextBlock Text="What DroidBox is designed for" FontSize="14" FontWeight="Bold" Margin="0,18,0,7"/>
+    <TextBlock Text="• Keep Android packages in one local library\n• Inspect APK package information before launch\n• Launch supported apps through the bundled Android runtime\n• Keep app files, settings and runtime data on this PC across updates\n• Collect readable diagnostic information when something fails" TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="11" LineHeight="19"/>
+    <TextBlock Text="Open-source acknowledgements" FontSize="14" FontWeight="Bold" Margin="0,18,0,7"/>
+    <TextBlock Text="The Android runtime is based on Project Lunaria. DroidBox retains upstream licence notices and attribution. Project Lunaria is a separate open-source project; its authors do not endorse DroidBox." TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="11" LineHeight="18"/>
+    <TextBlock Text="DroidBox is experimental. Android API coverage and app compatibility vary; not every APK is guaranteed to work. Only install APKs you trust." TextWrapping="Wrap" Foreground="#E5C98A" FontSize="10" Margin="0,12,0,0"/>
+   </StackPanel>
+  </ScrollViewer>
+  <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+   <Button Content="Copy version &amp; system info" Click="CopyDetails_Click" Background="#263149" BorderBrush="#43516D" Margin="0,0,9,0"/>
+   <Button Content="Close" Click="Close_Click" MinWidth="85"/>
+  </StackPanel>
+ </Grid>
+</Window>
