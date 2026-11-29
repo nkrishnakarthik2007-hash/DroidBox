@@ -155,6 +155,63 @@ REPLACEMENTS = (
 #endif""",
     ),
     (
+        "Makefile",
+        """entry=`unzip -Z1 "$(BUILD_TOOLS_CACHE)" '*/renderscript/lib/intermediates/arm64-v8a/$(1)' | head -1`; \\""".replace("\\", "\"),
+        """entry=`unzip -Z1 "$(BUILD_TOOLS_CACHE)" | grep -E '/renderscript/lib/intermediates/arm64-v8a/$(1)
+    (
+        "src/linker/linker.h",
+        "#include <elf.h>",
+        """#ifdef _WIN32
+#include "../droidbox_elf_compat.h"
+#else
+#include <elf.h>
+#endif""",
+    ),
+    (
+        "src/luna_boot.c",
+        'window = glfwCreateWindow(width, height, "Lunaria — Preparing application", NULL, NULL);',
+        'window = glfwCreateWindow(width, height, "NKK DroidBox — Preparing application", NULL, NULL);',
+    ),
+    (
+        "src/luna_boot.c",
+        'if (!use_pbuffer && window) glfwSetWindowTitle(window, "Lunaria");',
+        'if (!use_pbuffer && window) glfwSetWindowTitle(window, "NKK DroidBox");',
+    ),
+)
+
+def main() -> None:
+    updated_sources: dict[Path, str] = {}
+    for relative_path, old, new in REPLACEMENTS:
+        path = Path(relative_path)
+        if path not in updated_sources:
+            if not path.is_file():
+                raise SystemExit(f"Required upstream source file is missing: {relative_path}")
+            updated_sources[path] = path.read_text(encoding="utf-8")
+        source = updated_sources[path]
+        count = source.count(old)
+        if count != 1:
+            raise SystemExit(
+                f"Expected exactly one match in {relative_path}, found {count}. "
+                "The pinned upstream source may have changed; refusing an unsafe patch."
+            )
+        updated_sources[path] = source.replace(old, new, 1)
+
+    # All source checks passed. Install the small, ABI-checked guest ELF header.
+    header_path = Path("src/droidbox_elf_compat.h")
+    if header_path.exists():
+        raise SystemExit("Refusing to overwrite an existing src/droidbox_elf_compat.h")
+    for path, source in updated_sources.items():
+        path.write_text(source, encoding="utf-8", newline="\n")
+        print(f"Patched {path}")
+    header_path.write_text(WINDOWS_ELF_HEADER, encoding="utf-8", newline="\n")
+    print(f"Created {header_path}")
+    print("NKK DroidBox Windows runtime source patch completed.")
+
+if __name__ == "__main__":
+    main()
+ | head -1`; \\""".replace("\\", "\"),
+    ),
+    (
         "src/linker/linker.h",
         "#include <elf.h>",
         """#ifdef _WIN32
