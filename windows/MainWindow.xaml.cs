@@ -623,9 +623,13 @@ public partial class MainWindow : Window
                 return;
             }
             var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
-            var dataRoot = Path.Combine(userDataRoot, "DroidBoxRuntimeData");
-            var packageCache = Path.Combine(userDataRoot, "DroidBoxRuntimeCache");
-            var runtimeConfig = Path.Combine(userDataRoot, "droidbox-runtime.conf");
+            var legacyDataRoot = Path.Combine(userDataRoot, "LunariaData");
+            var legacyCache = Path.Combine(userDataRoot, "LunariaCache");
+            var legacyConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            // Reuse existing guest data from older DroidBox builds; never reset app data during an update.
+            var dataRoot = Directory.Exists(legacyDataRoot) ? legacyDataRoot : Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var packageCache = Directory.Exists(legacyCache) ? legacyCache : Path.Combine(userDataRoot, "DroidBoxRuntimeCache");
+            var runtimeConfig = File.Exists(legacyConfig) ? legacyConfig : Path.Combine(userDataRoot, "droidbox-runtime.conf");
             Directory.CreateDirectory(userDataRoot);
             Directory.CreateDirectory(dataRoot);
             Directory.CreateDirectory(packageCache);
