@@ -116,11 +116,12 @@ jobs:
           if (-not $archive) { throw "Patched Lunaria Windows x64 archive was not produced." }
           $runtimeSource = Join-Path $PWD "runtime-source-patched"
           Expand-Archive $archive.FullName -DestinationPath $runtimeSource -Force
-          $exe = Get-ChildItem $runtimeSource -Recurse -Filter lunaria.exe | Select-Object -First 1
-          if (-not $exe) { throw "Patched lunaria.exe missing from source-built archive." }
-          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/Lunaria"
+          $exe = Get-ChildItem $runtimeSource -Recurse -Filter DroidBoxRuntime.exe | Select-Object -First 1
+          if (-not $exe) { throw "Patched DroidBox runtime executable missing from source-built archive." }
+          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/DroidBox"
           New-Item -ItemType Directory -Force -Path $runtimeRoot | Out-Null
           Copy-Item (Join-Path $exe.Directory.FullName "*") $runtimeRoot -Recurse -Force
+          Rename-Item -Path (Join-Path $runtimeRoot "lunaria.exe") -NewName "DroidBoxRuntime.exe"
           $frameworkZip = "platform-31_r01.zip"
           Invoke-WebRequest -Uri "https://dl.google.com/android/repository/$frameworkZip" -OutFile $frameworkZip
           $frameworkSha1 = (Get-FileHash $frameworkZip -Algorithm SHA1).Hash.ToLowerInvariant()
@@ -138,8 +139,8 @@ jobs:
             "Android SDK Platform 31 framework resources are copied unmodified from Google's android-12/android.jar after SHA-1 verification; see runtime/framework-res/SOURCE.txt and NOTICES/.",
             "APK execution is not sandboxed. Only run trusted Android packages."
           ) | Set-Content (Join-Path $runtimeRoot "THIRD-PARTY-NOTICES.txt")
-          if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "Patched Lunaria executable missing." }
-          "Bundled patched Lunaria runtime and licence notices."
+          if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "NKK DroidBox Runtime executable missing." }
+          "Bundled NKK DroidBox Runtime with upstream licence notices."
 
       - name: Run native Windows Lunaria smoke test
         timeout-minutes: 2
@@ -148,7 +149,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/Lunaria" -Recurse -Filter lunaria.exe | Select-Object -First 1
+          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/Lunaria" -Recurse -Filter DroidBoxRuntime.exe | Select-Object -First 1
           if (-not $runtime) { throw "Lunaria executable missing before smoke test." }
           gh run download 45319538426 --repo $env:GITHUB_REPOSITORY --name droidbox-smoke-test-apk --dir smoke-test
           $apk = Get-ChildItem smoke-test -Recurse -Filter *.apk | Select-Object -First 1
@@ -235,7 +236,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: DroidBox-Lunaria-Windows-Smoke-Test
+          name: NKK-DroidBox-Runtime-Windows-Smoke-Test
           path: |
             smoke-test-result.txt
             smoke-stdout.log
