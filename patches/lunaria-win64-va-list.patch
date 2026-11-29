@@ -1,6 +1,6 @@
 --- a/src/jvm/jvm.c
 +++ b/src/jvm/jvm.c
-@@ -2068,7 +2068,12 @@
+@@ -2068,7 +2068,14 @@
  #if defined(__APPLE__) && defined(__aarch64__)
    /* Darwin arm64 uses a pointer to the 8-byte stack vararg slots. */
    v->ap = (va_list)(uintptr_t)args;
