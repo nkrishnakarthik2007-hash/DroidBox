@@ -110,6 +110,15 @@ REPLACEMENTS = (
 #endif""",
     ),
     (
+        "src/linker/linker.h",
+        "#include <elf.h>",
+        """#ifdef _WIN32
+#include "../droidbox_elf_compat.h"
+#else
+#include <elf.h>
+#endif""",
+    ),
+    (
         "src/luna_boot.c",
         'window = glfwCreateWindow(width, height, "Lunaria — Preparing application", NULL, NULL);',
         'window = glfwCreateWindow(width, height, "NKK DroidBox — Preparing application", NULL, NULL);',
