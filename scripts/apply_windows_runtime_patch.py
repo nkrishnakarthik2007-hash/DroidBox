@@ -156,8 +156,9 @@ REPLACEMENTS = (
     ),
     (
         "Makefile",
-        """entry=`unzip -Z1 "$(BUILD_TOOLS_CACHE)" '*/renderscript/lib/intermediates/arm64-v8a/$(1)' | head -1`; \\""".replace("\\", "\"),
-        """entry=`unzip -Z1 "$(BUILD_TOOLS_CACHE)" | grep -E '/renderscript/lib/intermediates/arm64-v8a/$(1)
+        "unzip -Z1 \"$(BUILD_TOOLS_CACHE)\" '*/renderscript/lib/intermediates/arm64-v8a/$(1)' | head -1",
+        "unzip -Z1 \"$(BUILD_TOOLS_CACHE)\" | grep -E '/renderscript/lib/intermediates/arm64-v8a/$(1)$' | head -1",
+    ),
     (
         "src/linker/linker.h",
         "#include <elf.h>",
