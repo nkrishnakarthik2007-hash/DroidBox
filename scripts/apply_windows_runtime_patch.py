@@ -38,6 +38,29 @@ typedef int64_t Elf64_Sxword;
 typedef uint64_t Elf64_Xword;
 typedef uint64_t Elf64_Addr;
 typedef uint64_t Elf64_Off;
+typedef uint32_t Elf32_Addr;
+typedef uint32_t Elf32_Off;
+
+typedef struct {
+  Elf32_Word st_name;
+  Elf32_Addr st_value;
+  Elf32_Word st_size;
+  unsigned char st_info, st_other;
+  Elf32_Half st_shndx;
+} Elf32_Sym;
+
+typedef struct {
+  Elf64_Word st_name;
+  unsigned char st_info, st_other;
+  Elf64_Half st_shndx;
+  Elf64_Addr st_value;
+  Elf64_Xword st_size;
+} Elf64_Sym;
+
+typedef struct { Elf32_Addr r_offset, r_info; } Elf32_Rel;
+typedef struct { Elf32_Addr r_offset; Elf32_Word r_info; Elf32_Sword r_addend; } Elf32_Rela;
+typedef struct { Elf64_Addr r_offset, r_info; } Elf64_Rel;
+typedef struct { Elf64_Addr r_offset, r_info; Elf64_Sxword r_addend; } Elf64_Rela;
 
 typedef struct {
   unsigned char e_ident[EI_NIDENT];
@@ -84,6 +107,12 @@ _Static_assert(sizeof(Elf32_Phdr) == 32, "ELF32 program header layout mismatch")
 _Static_assert(sizeof(Elf64_Phdr) == 56, "ELF64 program header layout mismatch");
 _Static_assert(sizeof(Elf32_Dyn) == 8, "ELF32 dynamic entry layout mismatch");
 _Static_assert(sizeof(Elf64_Dyn) == 16, "ELF64 dynamic entry layout mismatch");
+_Static_assert(sizeof(Elf32_Sym) == 16, "ELF32 symbol layout mismatch");
+_Static_assert(sizeof(Elf64_Sym) == 24, "ELF64 symbol layout mismatch");
+_Static_assert(sizeof(Elf32_Rel) == 8, "ELF32 relocation layout mismatch");
+_Static_assert(sizeof(Elf32_Rela) == 12, "ELF32 RELA layout mismatch");
+_Static_assert(sizeof(Elf64_Rel) == 16, "ELF64 relocation layout mismatch");
+_Static_assert(sizeof(Elf64_Rela) == 24, "ELF64 RELA layout mismatch");
 #endif
 #endif
 '''
