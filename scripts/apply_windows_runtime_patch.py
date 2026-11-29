@@ -90,7 +90,7 @@ _Static_assert(sizeof(Elf64_Dyn) == 16, "ELF64 dynamic entry layout mismatch");
 REPLACEMENTS = (
     (
         "src/jvm/jvm.c",
-        "#elif defined(__x86_64__)\\n  struct {",
+        "#elif defined(__x86_64__)\n  struct {",
         """#elif defined(_WIN64) && defined(__x86_64__)
   /* Windows x64 va_list is a pointer to the 8-byte argument slots.
    * The jvalue array already has the required slot layout, and narrow
