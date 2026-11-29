@@ -2,7 +2,9 @@
 
 ## Product promise
 
-**NKK DroidBox — Android apps and games on Windows.**
+**NKK DroidBox — Your Android workspace on Windows.**
+
+DroidBox is for everyday users, Android developers and QA testers, power users, and gamers. Gaming is an optional experience, not the identity of the whole product.
 
 DroidBox should feel like a polished Windows 11 desktop product: fast to open, visually distinctive, low on background activity, and honest about app compatibility.
 
@@ -24,6 +26,48 @@ The current pinned Project Lunaria integration is experimental. It must be evalu
 - Make every visible control functional; label experimental features honestly.
 - Preserve app data, settings, imported packages, and user profiles across updates.
 
+## User groups and experiences
+
+DroidBox should serve different people through one product, not force everyone into a gaming-first interface.
+
+### Everyday users
+- A simple Home screen with installed apps, recent apps, favourites, and clear Add / Launch actions.
+- Friendly install guidance, understandable permission summaries, and useful error messages.
+- No developer jargon or advanced controls shown by default.
+
+### Android developers and QA testers
+- A dedicated **Test Lab** with APK details, package/version/SDK information, manifest and permission inspection, native-library and ABI inventory, and install/launch results.
+- Runtime logs with search, filters, timestamps, copy/export, and bounded storage.
+- Crash reports and diagnostics that distinguish DroidBox failures from app crashes where possible.
+- App data/cache controls, clean test install, reinstall, and reset options with clear confirmation before destructive actions.
+- Repeatable test profiles and environment details so a bug can be reproduced and reported.
+- Optional advanced settings for display size, orientation, density, runtime flags, and graphics diagnostics only when supported by the engine.
+
+### Power users
+- Detailed runtime status, process controls, storage locations, package metadata, and configurable shortcuts.
+- Import/export of app profiles and diagnostic bundles.
+- Advanced options hidden behind an explicit Advanced mode.
+
+### Gamers
+- A separate Games area with per-game controls, keyboard/mouse mapping, controller profiles, performance options, and optional crosshair overlay where technically and legally appropriate.
+- Gaming controls must never clutter the normal app experience.
+
+## Themes and personalisation
+
+Yes, build a proper theme system. Themes should change the whole shell consistently, not just swap the background colour.
+
+- **System**: follow Windows light/dark preference.
+- **Dark**: polished default dark theme with restrained purple/blue accent.
+- **Light**: clean, high-contrast light theme.
+- **Midnight / OLED**: near-black surfaces to reduce glare on OLED screens.
+- **Studio**: neutral, low-distraction layout for developers and QA work.
+- **Arcade**: optional gaming accent and game-focused home layout, not a separate app.
+- Let users choose an accent colour, compact/comfortable density, and reduced motion.
+- Keep contrast, keyboard navigation, readable type, and Windows taskbar behaviour consistent in every theme.
+- Avoid dozens of skins initially. Ship a few carefully designed presets and let users customise accent and density.
+
+The Home screen can offer simple modes (Everyday, Test Lab, Gaming) that change shortcuts and information density. These are views over the same app library and runtime, not separate editions or separate background services.
+
 ## Planned product areas
 
 ### Home
@@ -31,6 +75,11 @@ The current pinned Project Lunaria integration is experimental. It must be evalu
 - Continue / launch actions.
 - Quick access to app library, game library, store, and runtime health.
 - Clear empty states with useful next actions.
+
+### Test Lab
+- A developer/QA workspace for inspecting packages, running tests, viewing logs, capturing diagnostics, and managing isolated test data.
+- Clear separation between read-only inspection and actions that modify app data.
+- Exportable bug report bundle containing app metadata, DroidBox/runtime version, relevant logs, and reproduction notes; never include personal app data by default.
 
 ### App library
 - Import APK, XAPK, APKM, and APKS where supported.
