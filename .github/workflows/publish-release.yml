@@ -101,9 +101,8 @@ jobs:
           set -euo pipefail
           git clone --branch 2026.11.24 --depth 1 --recurse-submodules https://github.com/yui0/lunaria.git lunaria-source
           cd lunaria-source
-          patch_file="$(cygpath -u "$GITHUB_WORKSPACE")/patches/lunaria-win64-va-list.patch"
-          git apply --check "$patch_file"
-          git apply "$patch_file"
+          patch_script="$(cygpath -u "$GITHUB_WORKSPACE")/scripts/apply_windows_runtime_patch.py"
+          python "$patch_script"
           grep -A8 -B2 'defined(_WIN64) && defined(__x86_64__)' src/jvm/jvm.c
           grep -F 'glfwCreateWindow(width, height, "NKK DroidBox — Preparing application"' src/luna_boot.c
           grep -F 'glfwSetWindowTitle(window, "NKK DroidBox")' src/luna_boot.c
