@@ -25,13 +25,13 @@ This exact byte-for-byte match confirms the Windows/System V `va_list` ABI misma
 
 ## Fix carried by DroidBox
 
-`patches/lunaria-win64-va-list.patch` adds a Windows x64 branch before the generic `__x86_64__` branch:
+`scripts/apply_windows_runtime_patch.py` applies a fail-closed source replacement that adds a Windows x64 branch before the generic `__x86_64__` branch. It requires each expected upstream source fragment to occur exactly once and stops if the pinned source differs:
 
 - `_WIN64 && __x86_64__`: point `va_list` at the promoted 8-byte `jvalue` slots.
 - Other x86_64 systems: retain the existing System V register-save-area layout.
 - Darwin ARM64 and other existing ABI paths remain unchanged.
 
-The Windows release workflow now builds the pinned Lunaria 2026.11.24 source with this patch instead of bundling the unmodified prebuilt binary. The patch is applied with `git apply --check` before compilation.
+The Windows release workflow now builds the pinned Lunaria 2026.11.24 source with this change instead of bundling the unmodified prebuilt binary. The patch script validates all three source replacements before compilation. The unified diff in `patches/lunaria-win64-va-list.patch` is retained as a human-readable reference.
 
 ## Validation gate
 
