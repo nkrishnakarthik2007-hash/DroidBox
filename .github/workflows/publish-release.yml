@@ -105,6 +105,8 @@ jobs:
           git apply --check "$patch_file"
           git apply "$patch_file"
           grep -A8 -B2 'defined(_WIN64) && defined(__x86_64__)' src/jvm/jvm.c
+          grep -F 'glfwCreateWindow(width, height, "NKK DroidBox — Preparing application"' src/luna_boot.c
+          grep -F 'glfwSetWindowTitle(window, "NKK DroidBox")' src/luna_boot.c
           make -j4 dist CC=gcc CXX=g++ DYNARMIC_JOBS=4
           test -f lunaria-*-windows-x86_64.zip
 
@@ -140,6 +142,7 @@ jobs:
             "APK execution is not sandboxed. Only run trusted Android packages."
           ) | Set-Content (Join-Path $runtimeRoot "THIRD-PARTY-NOTICES.txt")
           if (-not (Test-Path (Join-Path $runtimeRoot "DroidBoxRuntime.exe"))) { throw "NKK DroidBox Runtime executable missing." }
+          if (Test-Path (Join-Path $runtimeRoot "lunaria.exe")) { throw "Upstream executable name leaked into the user-facing runtime bundle." }
           "Bundled NKK DroidBox Runtime with upstream licence notices."
 
       - name: Test NKK DroidBox Runtime on Windows
