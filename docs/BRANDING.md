@@ -33,7 +33,7 @@ Settings, diagnostic logs, the APK library index and imported APK copies are sto
 
 ## Experimental runtime setup
 
-The release workflow bundles the pinned Project Lunaria Windows x64 runtime with its required Android framework resources and third-party notices. The runtime remains experimental: automated smoke testing covers one small test APK and does not establish compatibility for arbitrary APKs. Preserve upstream Project Lunaria attribution and MPL-2.0 notices. Do not patch or redistribute upstream runtime assets without retaining their licence obligations.
+The release workflow bundles the **NKK DroidBox Runtime** with its required Android framework resources and third-party notices. The runtime window and executable use NKK DroidBox branding. The underlying open-source engine remains credited in the bundled third-party notices, with its MPL-2.0 licence and source attribution preserved. The runtime remains experimental: automated smoke testing covers one small test APK and does not establish compatibility for arbitrary APKs. Preserve upstream Project Lunaria attribution and MPL-2.0 notices. Do not patch or redistribute upstream runtime assets without retaining their licence obligations.
 
 The [DroidBox smoke-test APK workflow](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/workflows/build-smoke-test-apk.yml) builds our small test application.
 
