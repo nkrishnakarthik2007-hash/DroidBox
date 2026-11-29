@@ -34,6 +34,7 @@ typedef uint64_t Elf32_Xword;
 typedef uint16_t Elf64_Half;
 typedef uint32_t Elf64_Word;
 typedef int32_t Elf64_Sword;
+typedef int64_t Elf64_Sxword;
 typedef uint64_t Elf64_Xword;
 typedef uint64_t Elf64_Addr;
 typedef uint64_t Elf64_Off;
@@ -66,7 +67,7 @@ typedef struct {
 } Elf64_Phdr;
 
 typedef struct { Elf32_Sword d_tag; union { Elf32_Word d_val, d_ptr; } d_un; } Elf32_Dyn;
-typedef struct { Elf64_Sword d_tag; union { Elf64_Xword d_val; Elf64_Addr d_ptr; } d_un; } Elf64_Dyn;
+typedef struct { Elf64_Sxword d_tag; union { Elf64_Xword d_val; Elf64_Addr d_ptr; } d_un; } Elf64_Dyn;
 
 #if defined(__cplusplus)
 static_assert(sizeof(Elf32_Ehdr) == 52, "ELF32 header layout mismatch");
