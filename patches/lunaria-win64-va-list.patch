@@ -15,3 +15,22 @@
    struct {
      unsigned gp_offset, fp_offset;
      void *overflow, *reg_save;
+--- a/src/luna_boot.c
++++ b/src/luna_boot.c
+@@ -873,6 +873,6 @@
+   } else {
+     if (!glfwInit()) return 0;
+     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+-    window = glfwCreateWindow(width, height, "Lunaria — Preparing application", NULL, NULL);
++    window = glfwCreateWindow(width, height, "NKK DroidBox — Preparing application", NULL, NULL);
+     if (!window) return 0;
+     display = eglGetDisplay((EGLNativeDisplayType)luna_os_native_display());
+@@ -1500,7 +1500,7 @@
+   if (count > PICK_FIELDS) count = PICK_FIELDS;
+   pick_settings = settings;
+   pick_count = count;
+-  if (!use_pbuffer && window) glfwSetWindowTitle(window, "Lunaria");
++  if (!use_pbuffer && window) glfwSetWindowTitle(window, "NKK DroidBox");
+   choosing = 1;
+   pick_chosen = 0;
+   dropped[0] = 0;
