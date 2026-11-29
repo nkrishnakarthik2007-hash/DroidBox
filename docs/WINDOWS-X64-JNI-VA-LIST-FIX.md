@@ -29,9 +29,10 @@ This exact byte-for-byte match confirms the Windows/System V `va_list` ABI misma
 
 - `_WIN64 && __x86_64__`: point `va_list` at the promoted 8-byte `jvalue` slots.
 - Other x86_64 systems: retain the existing System V register-save-area layout.
-- Darwin ARM64 and other existing ABI paths remain unchanged.
+- On Windows, replace the unavailable host `<elf.h>` dependency with a small compatibility header defining only the ELF32/ELF64 structures and constants used to inspect Android guest libraries. Compile-time size assertions guard the ELF ABI layouts (ELF32/ELF64 headers, program headers and dynamic entries).
+- Other platforms continue to include their normal system `<elf.h>`; Darwin ARM64 and other existing ABI paths remain unchanged.
 
-The Windows release workflow now builds the pinned Lunaria 2026.11.24 source with this change instead of bundling the unmodified prebuilt binary. The patch script validates all three source replacements before compilation. The unified diff in `patches/lunaria-win64-va-list.patch` is retained as a human-readable reference.
+The Windows release workflow now builds the pinned Lunaria 2026.11.24 source with this change instead of bundling the unmodified prebuilt binary. The patch script validates all four source replacements before compilation and creates `src/droidbox_elf_compat.h` only after every upstream match passes. The unified diff in `patches/lunaria-win64-va-list.patch` is retained as a human-readable reference.
 
 ## Validation gate
 
