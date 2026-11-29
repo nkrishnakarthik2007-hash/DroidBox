@@ -159,6 +159,7 @@ public partial class MainWindow : Window
         LoadAppLibrary();
         AppLog.Info("Loading runtime settings.");
         LoadRuntimeSettings();
+        RefreshOverviewCards();
         AppLog.Info("Launcher constructor completed.");
         Loaded += async (_, _) => await CheckForUpdatesAsync(showNoUpdates: false);
     }
@@ -300,6 +301,37 @@ public partial class MainWindow : Window
     {
         if (AppLibraryList.SelectedItem is ApkLibraryEntry && RunAppButton.IsEnabled)
             RunAppButton_Click(sender, new RoutedEventArgs());
+    }
+
+
+    private void RefreshOverviewCards()
+    {
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
+        OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
+        var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
+        OverviewRuntime.Text = runtimeReady ? "Available" : "Not detected";
+        SidebarRuntimeStatus.Text = runtimeReady ? "Runtime detected" : "Runtime not ready";
+        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+    }
+
+    private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppLibraryList.ScrollIntoView(AppLibraryList.SelectedItem ?? (_apps.Count > 0 ? _apps[0] : null));
+        InspectStatus.Text = $"Your library contains {_apps.Count} Android package(s).";
+    }
+    private void RefreshLibraryButton_Click(object sender, RoutedEventArgs e)
+    {
+        _appView?.Refresh();
+        AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
+        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        InspectStatus.Text = "App library refreshed.";
+    }
+    private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var about = new AboutWindow(_runtimePath) { Owner = this };
+        about.ShowDialog();
     }
 
     private void DockHomeButton_Click(object sender, RoutedEventArgs e)
