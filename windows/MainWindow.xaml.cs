@@ -623,9 +623,9 @@ public partial class MainWindow : Window
                 return;
             }
             var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
-            var dataRoot = Path.Combine(userDataRoot, "LunariaData");
-            var packageCache = Path.Combine(userDataRoot, "LunariaCache");
-            var runtimeConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            var dataRoot = Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var packageCache = Path.Combine(userDataRoot, "DroidBoxRuntimeCache");
+            var runtimeConfig = Path.Combine(userDataRoot, "droidbox-runtime.conf");
             Directory.CreateDirectory(userDataRoot);
             Directory.CreateDirectory(dataRoot);
             Directory.CreateDirectory(packageCache);
@@ -749,9 +749,16 @@ public partial class MainWindow : Window
         {
             // Prefer the runtime shipped with this app version. This also migrates
             // installations that previously saved a path to an older Stubuika build.
-            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
+            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
             if (Directory.Exists(bundledRoot))
-                _runtimePath = Directory.EnumerateFiles(bundledRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
+                _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+            // Backward-compatible fallback for older preview builds.
+            if (string.IsNullOrWhiteSpace(_runtimePath))
+            {
+                var previousRuntimeRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
+                if (Directory.Exists(previousRuntimeRoot))
+                    _runtimePath = Directory.EnumerateFiles(previousRuntimeRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
+            }
             if (string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(SettingsPath))
             {
                 var settings = JsonSerializer.Deserialize<RuntimeSettings>(File.ReadAllText(SettingsPath));
@@ -765,11 +772,11 @@ public partial class MainWindow : Window
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
-                ? "Managed runtime · " + Path.GetFileName(_runtimePath)
-                : "Runtime package is not present in this preview build.";
+                ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+                : "NKK DroidBox Runtime is missing from this build.";
             UpdateRunButton();
         }
-        catch { RuntimePathText.Text = "Could not locate the managed runtime package."; }
+        catch { RuntimePathText.Text = "Could not locate the NKK DroidBox Runtime package."; }
     }
     private void SaveRuntimeSettings()
     {
