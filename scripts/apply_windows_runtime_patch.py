@@ -1,15 +1,95 @@
 #!/usr/bin/env python3
-"""Apply DroidBox's Windows x64 ABI and branding fixes to pinned runtime source.
+"""Apply DroidBox's Windows x64 ABI, ELF-header and branding fixes.
 
-The script validates every expected source fragment before writing any file.
-It deliberately fails closed if the upstream source no longer matches.
+Every expected upstream fragment is validated before any source is written.
 """
 from pathlib import Path
+
+WINDOWS_ELF_HEADER = r'''/* Minimal Android ELF file-format definitions used by loader.c on Windows.
+ * These describe guest files (ARM/ARM64), not the Windows host executable.
+ * Field order and widths follow the System V ELF ABI. */
+#ifndef DROIDBOX_ELF_COMPAT_H
+#define DROIDBOX_ELF_COMPAT_H
+#include <stdint.h>
+#define EI_NIDENT 16
+#define EI_CLASS 4
+#define EI_DATA 5
+#define ELFDATA2LSB 1
+#define ELFCLASS32 1
+#define ELFCLASS64 2
+#define SELFMAG 4
+#define ELFMAG "\177ELF"
+#define EM_ARM 40
+#define EM_AARCH64 183
+#define PT_LOAD 1
+#define PT_DYNAMIC 2
+#define DT_NULL 0
+#define DT_NEEDED 1
+#define DT_STRTAB 5
+
+typedef uint16_t Elf32_Half;
+typedef uint32_t Elf32_Word;
+typedef int32_t Elf32_Sword;
+typedef uint64_t Elf32_Xword;
+typedef uint16_t Elf64_Half;
+typedef uint32_t Elf64_Word;
+typedef int32_t Elf64_Sword;
+typedef uint64_t Elf64_Xword;
+typedef uint64_t Elf64_Addr;
+typedef uint64_t Elf64_Off;
+
+typedef struct {
+  unsigned char e_ident[EI_NIDENT];
+  Elf32_Half e_type, e_machine;
+  Elf32_Word e_version, e_entry, e_phoff, e_shoff, e_flags;
+  Elf32_Half e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx;
+} Elf32_Ehdr;
+
+typedef struct {
+  Elf64_Half e_type, e_machine;
+  Elf64_Word e_version;
+  Elf64_Addr e_entry;
+  Elf64_Off e_phoff, e_shoff;
+  Elf64_Word e_flags;
+  Elf64_Half e_ehsize, e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx;
+} Elf64_Ehdr;
+
+typedef struct {
+  Elf32_Word p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align;
+} Elf32_Phdr;
+
+typedef struct {
+  Elf64_Word p_type, p_flags;
+  Elf64_Off p_offset;
+  Elf64_Addr p_vaddr, p_paddr;
+  Elf64_Xword p_filesz, p_memsz, p_align;
+} Elf64_Phdr;
+
+typedef struct { Elf32_Sword d_tag; union { Elf32_Word d_val, d_ptr; } d_un; } Elf32_Dyn;
+typedef struct { Elf64_Sword d_tag; union { Elf64_Xword d_val; Elf64_Addr d_ptr; } d_un; } Elf64_Dyn;
+
+#if defined(__cplusplus)
+static_assert(sizeof(Elf32_Ehdr) == 52, "ELF32 header layout mismatch");
+static_assert(sizeof(Elf64_Ehdr) == 64, "ELF64 header layout mismatch");
+static_assert(sizeof(Elf32_Phdr) == 32, "ELF32 program header layout mismatch");
+static_assert(sizeof(Elf64_Phdr) == 56, "ELF64 program header layout mismatch");
+static_assert(sizeof(Elf32_Dyn) == 8, "ELF32 dynamic entry layout mismatch");
+static_assert(sizeof(Elf64_Dyn) == 16, "ELF64 dynamic entry layout mismatch");
+#else
+_Static_assert(sizeof(Elf32_Ehdr) == 52, "ELF32 header layout mismatch");
+_Static_assert(sizeof(Elf64_Ehdr) == 64, "ELF64 header layout mismatch");
+_Static_assert(sizeof(Elf32_Phdr) == 32, "ELF32 program header layout mismatch");
+_Static_assert(sizeof(Elf64_Phdr) == 56, "ELF64 program header layout mismatch");
+_Static_assert(sizeof(Elf32_Dyn) == 8, "ELF32 dynamic entry layout mismatch");
+_Static_assert(sizeof(Elf64_Dyn) == 16, "ELF64 dynamic entry layout mismatch");
+#endif
+#endif
+'''
 
 REPLACEMENTS = (
     (
         "src/jvm/jvm.c",
-        "#elif defined(__x86_64__)\n  struct {",
+        "#elif defined(__x86_64__)\\n  struct {",
         """#elif defined(_WIN64) && defined(__x86_64__)
   /* Windows x64 va_list is a pointer to the 8-byte argument slots.
    * The jvalue array already has the required slot layout, and narrow
@@ -18,6 +98,15 @@ REPLACEMENTS = (
   v->ap = (va_list)(uintptr_t)args;
 #elif defined(__x86_64__)
   struct {""",
+    ),
+    (
+        "src/loader.c",
+        "#include <elf.h>",
+        """#ifdef _WIN32
+#include "droidbox_elf_compat.h"
+#else
+#include <elf.h>
+#endif""",
     ),
     (
         "src/luna_boot.c",
@@ -48,10 +137,15 @@ def main() -> None:
             )
         updated_sources[path] = source.replace(old, new, 1)
 
-    # Write only after all expected fragments have passed validation.
+    # All source checks passed. Install the small, ABI-checked guest ELF header.
+    header_path = Path("src/droidbox_elf_compat.h")
+    if header_path.exists():
+        raise SystemExit("Refusing to overwrite an existing src/droidbox_elf_compat.h")
     for path, source in updated_sources.items():
-        path.write_text(source, encoding="utf-8", newline="\n")
+        path.write_text(source, encoding="utf-8", newline="\\n")
         print(f"Patched {path}")
+    header_path.write_text(WINDOWS_ELF_HEADER, encoding="utf-8", newline="\\n")
+    print(f"Created {header_path}")
     print("NKK DroidBox Windows runtime source patch completed.")
 
 if __name__ == "__main__":
