@@ -1,0 +1,17 @@
+--- a/src/jvm/jvm.c
++++ b/src/jvm/jvm.c
+@@ -2068,7 +2068,12 @@
+ #if defined(__APPLE__) && defined(__aarch64__)
+   /* Darwin arm64 uses a pointer to the 8-byte stack vararg slots. */
+   v->ap = (va_list)(uintptr_t)args;
++#elif defined(_WIN64) && defined(__x86_64__)
++  /* Windows x64 va_list is a pointer to the 8-byte argument slots.
++   * The jvalue array already has the required slot layout, and narrow
++   * integer/float values were promoted above. Do not use the SysV AMD64
++   * register-save-area structure on the Windows ABI. */
++  v->ap = (va_list)(uintptr_t)args;
+ #elif defined(__x86_64__)
++  /* System V AMD64 va_list layout (Linux, BSD, etc.). */
+   struct {
+     unsigned gp_offset, fp_offset;
+     void *overflow, *reg_save;
