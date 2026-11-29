@@ -140,6 +140,15 @@ REPLACEMENTS = (
 #endif""",
     ),
     (
+        "src/arm_exec.cpp",
+        "#include <elf.h>",
+        """#ifdef _WIN32
+#include "droidbox_elf_compat.h"
+#else
+#include <elf.h>
+#endif""",
+    ),
+    (
         "src/linker/linker.h",
         "#include <elf.h>",
         """#ifdef _WIN32
