@@ -92,6 +92,7 @@ jobs:
             mingw-w64-ucrt-x86_64-angleproject
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libelf
             mingw-w64-ucrt-x86_64-libsystre
             mingw-w64-ucrt-x86_64-vulkan-headers
 
