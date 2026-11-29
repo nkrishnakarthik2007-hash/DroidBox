@@ -154,6 +154,7 @@ jobs:
           $dataRoot = Join-Path $PWD "smoke-data"
           $cache = Join-Path $PWD "smoke-cache"
           $frames = Join-Path $PWD "smoke-frames"
+          $runtimeTimedOut = $false
           New-Item -ItemType Directory -Force -Path $dataRoot,$cache,$frames | Out-Null
           $env:LUNARIA_CACHE_DIR = $cache
           $env:LUNARIA_DUMP_DIR = $frames
@@ -175,6 +176,7 @@ jobs:
           Start-Sleep -Seconds 2
           if (-not $process.WaitForExit(6000)) {
             "Runtime remained active for 8 seconds; stopping the smoke-test process." | Set-Content smoke-test-result.txt
+            $runtimeTimedOut = $true
             $process.Kill($true)
             $process.WaitForExit()
           } else {
@@ -183,6 +185,7 @@ jobs:
           $stdoutTask.GetAwaiter().GetResult() | Set-Content smoke-stdout.log
           $stderrTask.GetAwaiter().GetResult() | Set-Content smoke-stderr.log
           $runtimeLog = Get-Content smoke-stderr.log -Raw
+          if (-not $runtimeTimedOut -and $process.ExitCode -ne 0) { throw "Patched Lunaria crashed during the Windows smoke test (exit code $($process.ExitCode)). See uploaded smoke-stderr.log." }
           $requiredSignals = @(
             "init_host_egl: EGL 1.5 ready",
             "MainActivity.onResume()V",
@@ -223,7 +226,7 @@ jobs:
             if ($average -lt 3 -or $colors.Count -lt 8) { throw "Lunaria compositor screenshot is blank or black." }
             "PASS: non-black composed Windows app frame captured." | Add-Content smoke-test-result.txt
           } else {
-            "No compositor PPM screenshot was emitted; EGL and Android UI lifecycle passed, but visible frame output remains unverified." | Add-Content smoke-test-result.txt
+            throw "No compositor PPM screenshot was emitted. A successful process start is not sufficient to pass the visible-frame smoke test."
           }
 
       - name: Upload native Windows smoke-test logs and frames
