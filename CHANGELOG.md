@@ -4,6 +4,9 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ## [Unreleased]
 
+### Fixed
+- Added a Windows-only Android ELF compatibility header with compile-time ABI size checks so the pinned runtime can compile its guest ELF parser without relying on the unavailable host `<elf.h>` header.
+
 ### Changed
 - Rebranded the Windows launcher surface as **DroidBox** and added the footer attribution **Made with ♥ by NKK**.
 - Removed the GitHub CLI dependency and public issue uploader from the desktop app. Diagnostics now provides a PowerShell command that creates a locally sanitized ZIP for sharing in the development conversation.
