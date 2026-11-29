@@ -1,6 +1,6 @@
 --- a/src/jvm/jvm.c
 +++ b/src/jvm/jvm.c
-@@ -2068,7 +2068,14 @@
+@@ -2068,14 +2068,20 @@
  #if defined(__APPLE__) && defined(__aarch64__)
    /* Darwin arm64 uses a pointer to the 8-byte stack vararg slots. */
    v->ap = (va_list)(uintptr_t)args;
@@ -11,13 +11,19 @@
 +   * register-save-area structure on the Windows ABI. */
 +  v->ap = (va_list)(uintptr_t)args;
  #elif defined(__x86_64__)
-+  /* System V AMD64 va_list layout (Linux, BSD, etc.). */
    struct {
      unsigned gp_offset, fp_offset;
      void *overflow, *reg_save;
+   } *t =
+     (void *)&v->ap;
+   t->gp_offset = 6 * 8;         /* all 6 GP argument registers consumed */
+   t->fp_offset = 6 * 8 + 8 * 16;/* all 8 SSE argument registers consumed */
+   t->overflow = (void *)(uintptr_t)args;
+   t->reg_save = NULL;
+ #elif defined(__aarch64__)
 --- a/src/luna_boot.c
 +++ b/src/luna_boot.c
-@@ -873,6 +873,6 @@
+@@ -873,7 +873,7 @@
    } else {
      if (!glfwInit()) return 0;
      glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
@@ -25,7 +31,10 @@
 +    window = glfwCreateWindow(width, height, "NKK DroidBox — Preparing application", NULL, NULL);
      if (!window) return 0;
      display = eglGetDisplay((EGLNativeDisplayType)luna_os_native_display());
-@@ -1500,7 +1500,7 @@
+     const EGLint config_attrs[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+@@ -1498,11 +1498,11 @@
+ {
+   if (!launcher_window_open(960, 680)) return -1;
    if (count > PICK_FIELDS) count = PICK_FIELDS;
    pick_settings = settings;
    pick_count = count;
@@ -34,3 +43,5 @@
    choosing = 1;
    pick_chosen = 0;
    dropped[0] = 0;
+   pick_folder[0] = 0;
+   pick_folder_for = -1;
