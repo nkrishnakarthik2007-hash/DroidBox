@@ -47,6 +47,7 @@ typedef struct {
 } Elf32_Ehdr;
 
 typedef struct {
+  unsigned char e_ident[EI_NIDENT];
   Elf64_Half e_type, e_machine;
   Elf64_Word e_version;
   Elf64_Addr e_entry;
