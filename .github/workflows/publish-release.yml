@@ -65,19 +65,57 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Bundled APK inspector failed its startup check." }
 
 
-      - name: Bundle the Lunaria Windows x64 runtime
+      - name: Set up MSYS2 UCRT64 for patched Lunaria build
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            make
+            zip
+            unzip
+            bzip2
+            nasm
+            curl
+            zstd
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-g++
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-boost
+            mingw-w64-ucrt-x86_64-glfw
+            mingw-w64-ucrt-x86_64-angleproject
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-libgnurx
+            mingw-w64-ucrt-x86_64-vulkan-headers
+
+      - name: Build patched Lunaria from pinned upstream source
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          git clone --branch 2026.11.24 --depth 1 --recurse-submodules https://github.com/yui0/lunaria.git lunaria-source
+          cd lunaria-source
+          git apply --check "$GITHUB_WORKSPACE/patches/lunaria-win64-va-list.patch"
+          git apply "$GITHUB_WORKSPACE/patches/lunaria-win64-va-list.patch"
+          grep -A8 -B2 'defined(_WIN64) && defined(__x86_64__)' src/jvm/jvm.c
+          make -j4 dist CC=gcc CXX=g++ DYNARMIC_JOBS=4
+          test -f lunaria-*-windows-x86_64.zip
+
+      - name: Bundle patched Lunaria Windows x64 runtime
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $uri = "https://github.com/yui0/lunaria/releases/download/2026.11.24/lunaria-2026-11-24-windows-x86_64.zip"
-          Invoke-WebRequest -Uri $uri -OutFile lunaria.zip
-          $expectedSha256 = "E505703FA8756AEC7B362CFB69B355FB49B79C31346B9D311BBD30917A8BEDCA"
-          $actualSha256 = (Get-FileHash lunaria.zip -Algorithm SHA256).Hash
-          if ($actualSha256 -ne $expectedSha256) { throw "Lunaria archive SHA-256 mismatch: $actualSha256" }
-          if ((Get-Item lunaria.zip).Length -lt 10000000) { throw "Lunaria archive is unexpectedly small." }
-          Expand-Archive lunaria.zip -DestinationPath runtime-source -Force
-          $exe = Get-ChildItem runtime-source -Recurse -Filter lunaria.exe | Select-Object -First 1
-          if (-not $exe) { throw "lunaria.exe missing from upstream archive." }
+          $archive = Get-ChildItem "lunaria-source" -Filter "lunaria-*-windows-x86_64.zip" | Select-Object -First 1
+          if (-not $archive) { throw "Patched Lunaria Windows x64 archive was not produced." }
+          $runtimeSource = Join-Path $PWD "runtime-source-patched"
+          Expand-Archive $archive.FullName -DestinationPath $runtimeSource -Force
+          $exe = Get-ChildItem $runtimeSource -Recurse -Filter lunaria.exe | Select-Object -First 1
+          if (-not $exe) { throw "Patched lunaria.exe missing from source-built archive." }
           $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/Lunaria"
           New-Item -ItemType Directory -Force -Path $runtimeRoot | Out-Null
           Copy-Item (Join-Path $exe.Directory.FullName "*") $runtimeRoot -Recurse -Force
@@ -92,14 +130,14 @@ jobs:
           New-Item -ItemType Directory -Force -Path $licenses | Out-Null
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/yui0/lunaria/2026.11.24/LICENSE" -OutFile (Join-Path $licenses "Lunaria-MPL-2.0.txt")
           @(
-            "Bundled runtime: Project Lunaria 2026.11.24 Windows x86_64 release.",
+            "Bundled runtime: Project Lunaria 2026.11.24 source build with DroidBox Windows x64 JNI va_list compatibility patch.",
+            "Patch: patches/lunaria-win64-va-list.patch in the DroidBox source repository.",
             "Lunaria is licensed under Mozilla Public License 2.0. Source: https://github.com/yui0/lunaria",
             "Android SDK Platform 31 framework resources are copied unmodified from Google's android-12/android.jar after SHA-1 verification; see runtime/framework-res/SOURCE.txt and NOTICES/.",
-            "Lunaria is an experimental Android compatibility runtime; native Windows display and audio remain unverified upstream.",
             "APK execution is not sandboxed. Only run trusted Android packages."
           ) | Set-Content (Join-Path $runtimeRoot "THIRD-PARTY-NOTICES.txt")
-          if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "Bundled Lunaria executable missing." }
-          "Bundled Lunaria runtime and licence notices."
+          if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "Patched Lunaria executable missing." }
+          "Bundled patched Lunaria runtime and licence notices."
 
       - name: Run native Windows Lunaria smoke test
         timeout-minutes: 2
