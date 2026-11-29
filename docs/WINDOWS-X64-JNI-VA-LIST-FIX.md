@@ -11,13 +11,17 @@ A native Windows x64 run of the SaiSathwika APK reached:
 
 The process then exited with Windows status `0xC0000005` (access violation).
 
-## Source-level cause candidate
+## Confirmed source-level cause
 
-The bundled Project Lunaria 2026.11.24 source contains `jvm_va_from_jvalues()` in `src/jvm/jvm.c`. Its `JNIEnv_*A` adapters receive a `jvalue[]` and construct a `va_list` so host JNI stubs can consume the arguments.
+The minidump was re-opened and its exception context and captured machine code were checked directly:
 
-The old conditional handled Darwin ARM64 specially, then treated every `__x86_64__` build as System V AMD64. That System V `va_list` representation contains GP/FP register offsets and a register-save-area pointer. Windows x64 uses a different varargs ABI; the `jvalue` slots can be exposed as the Windows x64 argument-area pointer after the existing narrow-value/float promotions.
+- Exception: `0xC0000005`, read access violation.
+- Faulting instruction: `mov (%r8), %rdx`, at `lunaria.exe+0x22EDB8`.
+- `R8`, the pointer being dereferenced, was `0x000000B000000030`.
+- The old System V branch writes `gp_offset = 6 * 8 = 48 = 0x30` and `fp_offset = 6 * 8 + 8 * 16 = 176 = 0xB0` into the first eight bytes of the synthetic `va_list` structure.
+- On Windows x64, `va_list` is a pointer. Interpreting those two System V fields as one pointer produces exactly `0x000000B000000030`.
 
-The supplied crash dump's earlier inspection reported a read access violation at address `0xB000000030`, consistent with a bad pointer being interpreted as a JNI function-table/argument pointer. This is consistent with, but does not independently prove, the varargs ABI diagnosis.
+This exact byte-for-byte match confirms the Windows/System V `va_list` ABI mismatch as the cause of this crash, rather than merely suggesting it. The Windows branch in the patch prevents the System V structure from being written into the Windows pointer-sized `va_list`.
 
 ## Fix carried by DroidBox
 
