@@ -57,3 +57,8 @@ Review date: 2026-11-29
 3. Inspect the latest smoke artifact, then test input, persistence, audio, native ABIs and representative APKs.
 4. Keep v0.1.112 as the stable release until physical-device results justify a new release.
 5. Do not describe the runtime as generally compatible or sandboxed.
+
+### Current documentation commit validation — head `4ad1ac1672490076c47026380738330c51c93cf4`
+- Python inspector tests [46296516471](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516471) passed on Windows and Ubuntu.
+- Smoke-test APK build [46296516562](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516562) passed.
+- Source runtime build [46296516486](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516486) and packaged release/smoke workflow [46296516414](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516414) were still running at the time of this handoff update. Recheck them before relying on the latest head.
