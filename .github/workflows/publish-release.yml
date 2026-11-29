@@ -65,7 +65,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Bundled APK inspector failed its startup check." }
 
 
-      - name: Set up MSYS2 UCRT64 for patched Lunaria build
+      - name: Set up build tools for NKK DroidBox Runtime
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -95,7 +95,7 @@ jobs:
             mingw-w64-ucrt-x86_64-libsystre
             mingw-w64-ucrt-x86_64-vulkan-headers
 
-      - name: Build patched Lunaria from pinned upstream source
+      - name: Build NKK DroidBox Runtime from pinned source
         shell: msys2 {0}
         run: |
           set -euo pipefail
@@ -108,7 +108,7 @@ jobs:
           make -j4 dist CC=gcc CXX=g++ DYNARMIC_JOBS=4
           test -f lunaria-*-windows-x86_64.zip
 
-      - name: Bundle patched Lunaria Windows x64 runtime
+      - name: Bundle NKK DroidBox Runtime for Windows x64
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -142,7 +142,7 @@ jobs:
           if (-not (Test-Path (Join-Path $runtimeRoot "DroidBoxRuntime.exe"))) { throw "NKK DroidBox Runtime executable missing." }
           "Bundled NKK DroidBox Runtime with upstream licence notices."
 
-      - name: Run native Windows Lunaria smoke test
+      - name: Test NKK DroidBox Runtime on Windows
         timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
