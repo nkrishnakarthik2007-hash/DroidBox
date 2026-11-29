@@ -81,7 +81,6 @@ jobs:
             curl
             zstd
             mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-g++
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
@@ -91,7 +90,7 @@ jobs:
             mingw-w64-ucrt-x86_64-angleproject
             mingw-w64-ucrt-x86_64-openssl
             mingw-w64-ucrt-x86_64-zlib
-            mingw-w64-ucrt-x86_64-libgnurx
+            mingw-w64-ucrt-x86_64-libsystre
             mingw-w64-ucrt-x86_64-vulkan-headers
 
       - name: Build patched Lunaria from pinned upstream source
