@@ -100,6 +100,12 @@ static_assert(sizeof(Elf32_Phdr) == 32, "ELF32 program header layout mismatch");
 static_assert(sizeof(Elf64_Phdr) == 56, "ELF64 program header layout mismatch");
 static_assert(sizeof(Elf32_Dyn) == 8, "ELF32 dynamic entry layout mismatch");
 static_assert(sizeof(Elf64_Dyn) == 16, "ELF64 dynamic entry layout mismatch");
+static_assert(sizeof(Elf32_Sym) == 16, "ELF32 symbol layout mismatch");
+static_assert(sizeof(Elf64_Sym) == 24, "ELF64 symbol layout mismatch");
+static_assert(sizeof(Elf32_Rel) == 8, "ELF32 relocation layout mismatch");
+static_assert(sizeof(Elf32_Rela) == 12, "ELF32 RELA layout mismatch");
+static_assert(sizeof(Elf64_Rel) == 16, "ELF64 relocation layout mismatch");
+static_assert(sizeof(Elf64_Rela) == 24, "ELF64 RELA layout mismatch");
 #else
 _Static_assert(sizeof(Elf32_Ehdr) == 52, "ELF32 header layout mismatch");
 _Static_assert(sizeof(Elf64_Ehdr) == 64, "ELF64 header layout mismatch");
