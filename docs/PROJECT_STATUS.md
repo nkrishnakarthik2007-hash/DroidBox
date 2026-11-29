@@ -39,3 +39,21 @@ Review date: 2026-11-29
 3. Keep the current stable release unchanged until that test passes.
 4. Review the separate feedback-page PR when opened.
 5. Continue the compatibility matrix; do not treat a smoke APK as general Android compatibility.
+
+## Daily review — 2026-11-30
+
+### Latest verification
+- Main's latest observed commit is `bb2dd19cfdf48e56526b54374ea54bb19625b16e` (2026-11-28).
+- Latest stable release remains [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112). No new release was published.
+- PR #11 current-head revalidation is now complete: source-build run [46177497040](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46177497040), packaging run [46177497024](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46177497024), smoke-APK run [46177497098](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46177497098), and Windows/Ubuntu tests [46177497042](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46177497042) all completed successfully.
+- The earlier integrated smoke artifact [46169330499](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46169330499) was inspected and showed a non-black guest UI frame after Android Activity `onResume`. The latest smoke run's artifact was not re-downloaded and inspected during this review.
+- PR #12 feedback validation [46176966376](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46176966376) passed. It adds reproduction steps and a public-issue acknowledgement; the form does not upload diagnostics or APKs.
+- The PR-branch README now identifies v0.1.112; the default-branch README still says v0.1.93 until the runtime PR is merged.
+- Live GitHub Pages response was not verifiable from this environment. No physical-device test was performed.
+
+### Exact next steps
+1. Review PR #11 now that all current-head jobs pass; keep it unmerged until the original crash APK is tested on the user's Windows 11 laptop.
+2. Review PR #12 separately.
+3. Inspect the latest smoke artifact, then test input, persistence, audio, native ABIs and representative APKs.
+4. Keep v0.1.112 as the stable release until physical-device results justify a new release.
+5. Do not describe the runtime as generally compatible or sandboxed.
