@@ -18,8 +18,9 @@ DroidBox is a native Windows 11 launcher with a local Android-package library an
 ## Current status
 
 - The Windows shell builds through GitHub Actions and is distributed as a self-contained Windows x64 Velopack installer.
-- Latest published stable release: [v0.1.93](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.93).
-- The current runtime package is based on Project Lunaria. Automated smoke tests verify a small DroidBox test APK reaches Android activity startup and produces a visible compositor frame. This is a limited test, not a promise that arbitrary APKs will work.
+- Latest published stable release: [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112) (2026-11-28).
+- Draft PR #11 pins Lunaria source and builds a Windows x64 runtime from source. Its Windows CI integration test now observes the JNI varargs regression probe, initializes ANGLE/EGL, reaches Android Activity `onResume`, parses the guest UI, and captures a non-black compositor frame from the NKK smoke-test APK.
+- This is a meaningful CI rendering milestone, not a physical-device result. The user's original crash reproducer still needs to be retested on the actual Windows 11 laptop before the runtime is promoted or released.
 - Your own APK may still fail because Android API coverage, native libraries, graphics, WebView and device-specific behavior vary.
 - APK execution is not sandboxed. Only run APKs you trust.
 
@@ -49,7 +50,7 @@ dotnet run --project windows/DroidBox.Windows.csproj
 
 ## Feedback
 
-Use the [DroidBox feedback page](https://nkrishnakarthik2007-hash.github.io/DroidBox/) to report installation experience, compatibility problems and feature requests. Do not include passwords, private APKs, personal files or other sensitive information.
+Use the [DroidBox feedback page](https://nkrishnakarthik2007-hash.github.io/DroidBox/) to report installation experience, compatibility problems and feature requests. The page opens a public GitHub issue draft for review; do not include passwords, private APKs, personal files or other sensitive information.
 
 ## Development rules
 

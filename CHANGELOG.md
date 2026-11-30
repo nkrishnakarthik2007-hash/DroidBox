@@ -5,6 +5,13 @@ All notable DroidBox changes are documented here. New changes must be added at t
 ## [Unreleased]
 
 ### Changed
+- Replaced the old modal “You're using the latest DroidBox version” update message with a non-blocking dashboard status showing the installed version and latest check result.
+- Kept update-check failures and portable-install guidance in the dashboard instead of interrupting the user with legacy pop-up dialogs.
+
+### Runtime
+- Add a pinned source-built Lunaria Windows x64 pipeline and an Android JNI varargs regression probe. The integrated Windows CI smoke test now reaches Activity `onResume` and captures a visible non-black compositor frame; physical Windows 11 laptop verification remains pending.
+
+### Changed
 - Rebranded the Windows launcher surface as **DroidBox** and added the footer attribution **Made with ♥ by NKK**.
 - Removed the GitHub CLI dependency and public issue uploader from the desktop app. Diagnostics now provides a PowerShell command that creates a locally sanitized ZIP for sharing in the development conversation.
 - Added persistent application startup, crash, and runtime-launch logging under `%LOCALAPPDATA%\\DroidBox\\Logs`.
