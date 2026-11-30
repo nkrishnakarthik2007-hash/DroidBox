@@ -713,6 +713,28 @@ public partial class MainWindow : Window
                 }
                 catch { /* Logging must never prevent the runtime from running. */ }
             }
+            // Ask Windows Error Reporting for small per-user dumps of this runtime only.
+            // These contain crash stacks and module state, not a full-memory dump.
+            try
+            {
+                var crashDumpDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "CrashDumps");
+                Directory.CreateDirectory(crashDumpDirectory);
+                using var dumpKey = Registry.CurrentUser.CreateSubKey(
+                    @"Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\" + Path.GetFileName(_runtimePath),
+                    writable: true);
+                if (dumpKey is not null)
+                {
+                    dumpKey.SetValue("DumpFolder", crashDumpDirectory, RegistryValueKind.ExpandString);
+                    dumpKey.SetValue("DumpType", 1, RegistryValueKind.DWord);
+                    dumpKey.SetValue("DumpCount", 3, RegistryValueKind.DWord);
+                    WriteRuntimeLog("droidbox", $"Windows crash-dump capture enabled for {Path.GetFileName(_runtimePath)} at {crashDumpDirectory}.");
+                }
+            }
+            catch (Exception dumpException)
+            {
+                WriteRuntimeLog("droidbox", "Windows crash-dump capture could not be configured: " + dumpException.Message);
+            }
+
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, args) => WriteRuntimeLog("stdout", args.Data);
             process.ErrorDataReceived += (_, args) => WriteRuntimeLog("stderr", args.Data);
