@@ -11,7 +11,7 @@
     <TextBlock Text="DroidBox is an NKK-led open-source project exploring how Android apps can run on Windows. It brings your Android package library, app inspection, runtime controls and diagnostics together in one Windows desktop app." TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="12" LineHeight="19"/>
     <Border Background="#202B45" BorderBrush="#40516F" BorderThickness="1" CornerRadius="13" Padding="15" Margin="0,18,0,0">
      <StackPanel>
-      <TextBlock Text="VERSION &amp; SYSTEM" Foreground="#BEB5FF" FontSize="10" FontWeight="Bold" Margin="0,0,0,10"/>
+      <TextBlock Text="VERSION &amp; SYSTEM" Foreground="#A9CBF4" FontSize="10" FontWeight="Bold" Margin="0,0,0,10"/>
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="145"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <TextBlock Text="DroidBox version" Foreground="#91A0BF" FontSize="11"/><TextBlock x:Name="AppVersionText" Grid.Column="1" FontSize="11" FontWeight="SemiBold"/>
        <TextBlock Text="Build" Grid.Row="1" Foreground="#91A0BF" FontSize="11" Margin="0,8,0,0"/><TextBlock x:Name="BuildText" Grid.Row="1" Grid.Column="1" FontSize="11" Margin="0,8,0,0"/>
