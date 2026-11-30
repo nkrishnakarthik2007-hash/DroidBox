@@ -708,6 +708,31 @@ public partial class MainWindow : Window
                 }
                 catch { /* Logging must never prevent the runtime from running. */ }
             }
+            // Write the launch configuration before starting the native process so even
+            // an immediate crash leaves enough context to reproduce the launch.
+            WriteRuntimeLog("droidbox", "Preparing runtime launch.");
+            WriteRuntimeLog("droidbox", $"Runtime executable: {psi.FileName}");
+            WriteRuntimeLog("droidbox", $"Working directory: {psi.WorkingDirectory}");
+            WriteRuntimeLog("droidbox", $"Runtime config: {runtimeConfig}");
+            WriteRuntimeLog("droidbox", $"Persistent data root: {dataRoot}");
+            WriteRuntimeLog("droidbox", $"Package cache: {packageCache}");
+            WriteRuntimeLog("droidbox", $"Selected package: {_selectedApkPath}");
+            try
+            {
+                var packageInfo = new FileInfo(_selectedApkPath);
+                WriteRuntimeLog("droidbox", $"Package size: {packageInfo.Length} bytes; modified: {packageInfo.LastWriteTimeUtc:O}");
+            }
+            catch (Exception ex)
+            {
+                WriteRuntimeLog("droidbox", $"Could not read package file metadata: {ex.Message}");
+            }
+            foreach (var argument in psi.ArgumentList)
+                WriteRuntimeLog("droidbox", $"Argument: {argument}");
+            WriteRuntimeLog("droidbox", $"LUNARIA_CACHE_DIR: {packageCache}");
+            WriteRuntimeLog("droidbox", $"Host: {RuntimeInformation.OSDescription}; process architecture: {RuntimeInformation.ProcessArchitecture}; OS architecture: {RuntimeInformation.OSArchitecture}");
+            WriteRuntimeLog("droidbox", $"DroidBox base directory: {AppContext.BaseDirectory}");
+            WriteRuntimeLog("droidbox", "Starting native runtime process.");
+
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, args) => WriteRuntimeLog("stdout", args.Data);
             process.ErrorDataReceived += (_, args) => WriteRuntimeLog("stderr", args.Data);
