@@ -783,6 +783,29 @@ public partial class MainWindow : Window
                 WriteRuntimeLog("droidbox", "Windows crash-dump capture could not be configured: " + dumpException.Message);
             }
 
+            // Capacitor apps depend on Android WebView. On Windows, the runtime
+            // hosts WebView through a Chromium-family browser using the DevTools pipe.
+            // Prefer an installed Edge/Chrome binary when the user has not overridden it.
+            var configuredWebEngine = psi.Environment["LUNARIA_WEB_ENGINE"];
+            var configuredWebBrowser = psi.Environment["LUNARIA_WEB_BROWSER"];
+            if (string.IsNullOrWhiteSpace(configuredWebBrowser)
+                && (string.IsNullOrWhiteSpace(configuredWebEngine)
+                    || configuredWebEngine.Equals("auto", StringComparison.OrdinalIgnoreCase)
+                    || configuredWebEngine.Equals("chrome", StringComparison.OrdinalIgnoreCase)))
+            {
+                var webBrowser = FindChromiumBrowser();
+                if (!string.IsNullOrWhiteSpace(webBrowser))
+                {
+                    psi.Environment["LUNARIA_WEB_ENGINE"] = "chrome";
+                    psi.Environment["LUNARIA_WEB_BROWSER"] = webBrowser;
+                    WriteRuntimeLog("droidbox", $"Using installed Chromium WebView host: {Path.GetFileName(webBrowser)}");
+                }
+                else
+                {
+                    WriteRuntimeLog("droidbox", "No Chrome/Chromium-family browser was found. Android apps that use WebView may show a blank or stuck screen.");
+                }
+            }
+
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, args) => WriteRuntimeLog("stdout", args.Data);
             process.ErrorDataReceived += (_, args) => WriteRuntimeLog("stderr", args.Data);
@@ -878,6 +901,51 @@ public partial class MainWindow : Window
             && File.Exists(_runtimePath)
             && !(_activeRuntimeProcess is { HasExited: false });
     }
+    private static string? FindChromiumBrowser()
+    {
+        var roots = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        }.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        var relativePaths = new[]
+        {
+            Path.Combine("Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine("Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine("Chromium", "Application", "chrome.exe"),
+            Path.Combine("Chromium", "chrome.exe")
+        };
+
+        foreach (var root in roots)
+        {
+            foreach (var relativePath in relativePaths)
+            {
+                var candidate = Path.Combine(root, relativePath);
+                if (File.Exists(candidate)) return candidate;
+            }
+        }
+
+        // Also check App Paths registrations for non-standard install locations.
+        foreach (var executable in new[] { "msedge.exe", "chrome.exe", "chromium.exe" })
+        {
+            foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            {
+                try
+                {
+                    using var key = hive.OpenSubKey(
+                        @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\\" + executable);
+                    var registeredPath = key?.GetValue(null) as string;
+                    if (!string.IsNullOrWhiteSpace(registeredPath) && File.Exists(registeredPath))
+                        return registeredPath;
+                }
+                catch { /* Continue with the next registered browser. */ }
+            }
+        }
+        return null;
+    }
+
     private void LoadRuntimeSettings()
     {
         try
