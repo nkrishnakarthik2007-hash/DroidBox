@@ -720,7 +720,7 @@ public partial class MainWindow : Window
                 var crashDumpDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "CrashDumps");
                 Directory.CreateDirectory(crashDumpDirectory);
                 using var dumpKey = Registry.CurrentUser.CreateSubKey(
-                    @"Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\" + Path.GetFileName(_runtimePath),
+                    @"Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\" + Path.GetFileName(_runtimePath),
                     writable: true);
                 if (dumpKey is not null)
                 {
