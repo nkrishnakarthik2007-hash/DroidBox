@@ -689,9 +689,14 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(logDirectory);
             var logPath = Path.Combine(logDirectory, $"runtime-{DateTime.Now:yyyyMMdd-HHmmss}.log");
             var logLock = new object();
+            var missingGoogleServices = 0;
             void WriteRuntimeLog(string source, string? line)
             {
                 if (line is null) return;
+                // Keep lightweight compatibility signals so the exit message can explain known missing services.
+                if (line.Contains("com.android.vending", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("com.google.android.gms", StringComparison.OrdinalIgnoreCase))
+                    System.Threading.Interlocked.Exchange(ref missingGoogleServices, 1);
                 try
                 {
                     // Keep diagnostic logs bounded even if a runtime emits an unusually large line.
@@ -719,12 +724,21 @@ public partial class MainWindow : Window
                 _activeRuntimeProcess = null;
                 StopRuntimeButton.IsEnabled = false;
                 UpdateRunButton();
-                InspectStatus.Text = exitCode == 0 ? $"Runtime process ended normally, but this does not confirm that the Android app rendered. Open readable diagnostics. Log: {logPath}" : $"Runtime failed (exit code {exitCode}). Open diagnostics for the cause. Log: {logPath}";
+                var googleServicesMissing = System.Threading.Volatile.Read(ref missingGoogleServices) == 1;
+                var isAccessViolation = exitCode == unchecked((int)0xC0000005);
+                var failureSummary = isAccessViolation
+                    ? "The Android runtime hit a native memory-access crash (0xC0000005). Windows stopped the runtime after it reached the app's native/graphics execution stage."
+                    : $"The Android runtime stopped with exit code {exitCode} (0x{unchecked((uint)exitCode):X8}).";
+                if (googleServicesMissing)
+                    failureSummary += " The log also shows Google Play services / Play Store binding requests that this runtime could not satisfy; this may affect apps that depend on Google services, but the log does not prove it caused the native crash.";
+                InspectStatus.Text = exitCode == 0
+                    ? $"Runtime process ended normally, but app rendering is not confirmed. Log: {logPath}"
+                    : $"{failureSummary} Log: {logPath}";
                 if (exitCode != 0)
                 {
                     var answer = MessageBox.Show(
-                        $"The Android runtime stopped with exit code {exitCode}. DroidBox saved the diagnostic log here:\n{logPath}\n\nOpen Diagnostics now?",
-                        "DroidBox runtime stopped", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        $"{failureSummary}\n\nDroidBox saved the diagnostic log here:\n{logPath}\n\nOpen Diagnostics now?",
+                        "NKK DroidBox · Runtime stopped", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                     if (answer == MessageBoxResult.Yes) OpenRuntimeLogsButton_Click(this, new RoutedEventArgs());
                 }
                 process.Dispose();
