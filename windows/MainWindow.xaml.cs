@@ -161,13 +161,13 @@ public partial class MainWindow : Window
         LoadRuntimeSettings();
         RefreshOverviewCards();
         AppLog.Info("Launcher constructor completed.");
-        Loaded += async (_, _) => await CheckForUpdatesAsync(showNoUpdates: false);
+        Loaded += async (_, _) => await CheckForUpdatesAsync();
     }
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
-        => await CheckForUpdatesAsync(showNoUpdates: true);
+        => await CheckForUpdatesAsync();
 
-    private async Task CheckForUpdatesAsync(bool showNoUpdates)
+    private async Task CheckForUpdatesAsync()
     {
         if (_updateCheckRunning) return;
         _updateCheckRunning = true;
