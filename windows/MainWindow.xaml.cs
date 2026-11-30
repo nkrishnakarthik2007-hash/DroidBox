@@ -786,9 +786,11 @@ public partial class MainWindow : Window
             // Capacitor apps depend on Android WebView. On Windows, the runtime
             // hosts WebView through a Chromium-family browser using the DevTools pipe.
             // Prefer an installed Edge/Chrome binary when the user has not overridden it.
-            var configuredWebEngine = psi.Environment["LUNARIA_WEB_ENGINE"]
+            psi.Environment.TryGetValue("LUNARIA_WEB_ENGINE", out var environmentWebEngine);
+            psi.Environment.TryGetValue("LUNARIA_WEB_BROWSER", out var environmentWebBrowser);
+            var configuredWebEngine = environmentWebEngine
                 ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_ENGINE");
-            var configuredWebBrowser = psi.Environment["LUNARIA_WEB_BROWSER"]
+            var configuredWebBrowser = environmentWebBrowser
                 ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_BROWSER");
             if (string.IsNullOrWhiteSpace(configuredWebBrowser)
                 && (string.IsNullOrWhiteSpace(configuredWebEngine)
