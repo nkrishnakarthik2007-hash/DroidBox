@@ -786,8 +786,10 @@ public partial class MainWindow : Window
             // Capacitor apps depend on Android WebView. On Windows, the runtime
             // hosts WebView through a Chromium-family browser using the DevTools pipe.
             // Prefer an installed Edge/Chrome binary when the user has not overridden it.
-            var configuredWebEngine = psi.Environment["LUNARIA_WEB_ENGINE"];
-            var configuredWebBrowser = psi.Environment["LUNARIA_WEB_BROWSER"];
+            var configuredWebEngine = psi.Environment["LUNARIA_WEB_ENGINE"]
+                ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_ENGINE");
+            var configuredWebBrowser = psi.Environment["LUNARIA_WEB_BROWSER"]
+                ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_BROWSER");
             if (string.IsNullOrWhiteSpace(configuredWebBrowser)
                 && (string.IsNullOrWhiteSpace(configuredWebEngine)
                     || configuredWebEngine.Equals("auto", StringComparison.OrdinalIgnoreCase)
@@ -901,6 +903,24 @@ public partial class MainWindow : Window
             && File.Exists(_runtimePath)
             && !(_activeRuntimeProcess is { HasExited: false });
     }
+    private static string? ReadRuntimeConfigValue(string configPath, string key)
+    {
+        try
+        {
+            if (!File.Exists(configPath)) return null;
+            foreach (var rawLine in File.ReadLines(configPath))
+            {
+                var line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+                var separator = line.IndexOf('=');
+                if (separator <= 0 || !line[..separator].Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                return line[(separator + 1)..].Trim().Trim('"');
+            }
+        }
+        catch { /* A bad config must not block APK startup. */ }
+        return null;
+    }
+
     private static string? FindChromiumBrowser()
     {
         var roots = new[]
