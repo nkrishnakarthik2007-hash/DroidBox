@@ -178,9 +178,7 @@ public partial class MainWindow : Window
 
             if (!_updateManager.IsInstalled)
             {
-                UpdateStatusText.Text = "Automatic updates activate after installing DroidBox Setup.";
-                if (showNoUpdates)
-                    MessageBox.Show("This is a portable preview. Install DroidBox using the Setup installer from GitHub Releases to enable automatic updates.", "DroidBox updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                UpdateStatusText.Text = "Portable build · automatic updates are available in the Setup installation.";
                 return;
             }
 
@@ -188,9 +186,8 @@ public partial class MainWindow : Window
             var update = await _updateManager.CheckForUpdatesAsync();
             if (update is null)
             {
-                UpdateStatusText.Text = "DroidBox is up to date.";
-                if (showNoUpdates)
-                    MessageBox.Show("You're using the latest DroidBox version.", "DroidBox updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                var currentVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "current version";
+                UpdateStatusText.Text = $"You're up to date · v{currentVersion} · checked just now";
                 return;
             }
 
@@ -226,8 +223,8 @@ public partial class MainWindow : Window
             UpdateStatusText.Text = dnsFailure
                 ? "GitHub address could not be resolved. Check your network and retry."
                 : "Update check unavailable. You can try again later.";
-            if (showNoUpdates)
-                MessageBox.Show(message + "\\n\\nTechnical details: " + ex.Message, "DroidBox update check failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // Keep update feedback inside the dashboard; avoid blocking modal pop-ups.
+            AppLog.Warn("Update check failed: " + ex.Message);
         }
         finally
         {
