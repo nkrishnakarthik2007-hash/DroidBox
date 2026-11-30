@@ -224,7 +224,7 @@ public partial class MainWindow : Window
                 ? "GitHub address could not be resolved. Check your network and retry."
                 : "Update check unavailable. You can try again later.";
             // Keep update feedback inside the dashboard; avoid blocking modal pop-ups.
-            AppLog.Warn("Update check failed: " + ex.Message);
+            AppLog.Warning("Update check failed: " + ex.Message);
         }
         finally
         {
