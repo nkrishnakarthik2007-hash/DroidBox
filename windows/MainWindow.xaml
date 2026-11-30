@@ -109,6 +109,7 @@
        <Border Height="1" Background="#293B52" Margin="8,19,8,18"/>
        <TextBlock Text="TOOLS" Foreground="#7188A5" FontSize="9" FontWeight="Bold" Margin="10,0,0,9"/>
        <Button Content="◉   Runtime &amp; compatibility" Click="CheckRuntimeButton_Click" Style="{StaticResource NavButton}"/>
+       <Button Content="◇   Google services" Click="ManageGoogleServicesButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="≡   Diagnostics &amp; logs" Click="OpenRuntimeLogsButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="⚙   Settings" Click="OpenSettingsButton_Click" Style="{StaticResource NavButton}"/>
       </StackPanel>
