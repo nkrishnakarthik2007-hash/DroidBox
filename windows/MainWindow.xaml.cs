@@ -935,7 +935,7 @@ public partial class MainWindow : Window
                 try
                 {
                     using var key = hive.OpenSubKey(
-                        @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\\" + executable);
+                        @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + executable);
                     var registeredPath = key?.GetValue(null) as string;
                     if (!string.IsNullOrWhiteSpace(registeredPath) && File.Exists(registeredPath))
                         return registeredPath;
