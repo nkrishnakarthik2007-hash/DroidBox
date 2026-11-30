@@ -690,6 +690,7 @@ public partial class MainWindow : Window
             var logPath = Path.Combine(logDirectory, $"runtime-{DateTime.Now:yyyyMMdd-HHmmss}.log");
             var logLock = new object();
             var missingGoogleServices = 0;
+            var invalidGoogleSignature = 0;
             void WriteRuntimeLog(string source, string? line)
             {
                 if (line is null) return;
@@ -697,6 +698,9 @@ public partial class MainWindow : Window
                 if (line.Contains("com.android.vending", StringComparison.OrdinalIgnoreCase)
                     || line.Contains("com.google.android.gms", StringComparison.OrdinalIgnoreCase))
                     System.Threading.Interlocked.Exchange(ref missingGoogleServices, 1);
+                if (line.Contains("signature is invalid", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("GoogleSignatureVerifier", StringComparison.OrdinalIgnoreCase))
+                    System.Threading.Interlocked.Exchange(ref invalidGoogleSignature, 1);
                 try
                 {
                     // Keep diagnostic logs bounded even if a runtime emits an unusually large line.
@@ -753,6 +757,8 @@ public partial class MainWindow : Window
                     : $"The Android runtime stopped with exit code {exitCode} (0x{unchecked((uint)exitCode):X8}).";
                 if (googleServicesMissing)
                     failureSummary += " The log also shows Google Play services / Play Store binding requests that this runtime could not satisfy; this may affect apps that depend on Google services, but the log does not prove it caused the native crash.";
+                if (System.Threading.Volatile.Read(ref invalidGoogleSignature) == 1)
+                    failureSummary += " The installed Google Play services package also failed Google's signature check. Repacked or unofficial GMS APKs are not valid substitutes; this is a separate compatibility issue from the native crash.";
                 InspectStatus.Text = exitCode == 0
                     ? $"Runtime process ended normally, but app rendering is not confirmed. Log: {logPath}"
                     : $"{failureSummary} Log: {logPath}";
