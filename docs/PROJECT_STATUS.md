@@ -62,3 +62,7 @@ Review date: 2026-11-29
 - Python inspector tests [46296516471](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516471) passed on Windows and Ubuntu.
 - Smoke-test APK build [46296516562](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516562) passed.
 - Source runtime build [46296516486](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516486) and packaged release/smoke workflow [46296516414](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516414) were still running at the time of this handoff update. Recheck them before relying on the latest head.
+
+## Modern dashboard integration validation
+
+The modern Windows dashboard and About window are integrated with the native Windows runtime source-build branch in pull request #15. Windows shell compilation is passing; the full runtime packaging and native smoke-test workflows remain required before release.
