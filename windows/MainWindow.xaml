@@ -100,14 +100,14 @@
         <Border Width="43" Height="43" CornerRadius="13" Background="#2B5C9EE2" BorderBrush="#659BE7" BorderThickness="1">
          <Grid><TextBlock Text="N" FontSize="27" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/><Ellipse Width="7" Height="7" Fill="#67E0C9" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"/></Grid>
         </Border>
-        <StackPanel Margin="11,3,0,0" VerticalAlignment="Center"><TextBlock Text="DROIDBOX" FontSize="15" FontWeight="Bold" LetterSpacing="1"/><TextBlock Text="BY NKK" FontSize="9" Foreground="#8FA6C2" Margin="1,4,0,0"/></StackPanel>
+        <StackPanel Margin="11,3,0,0" VerticalAlignment="Center"><TextBlock Text="DROIDBOX" FontSize="15" FontWeight="Bold"/><TextBlock Text="BY NKK" FontSize="9" Foreground="#8FA6C2" Margin="1,4,0,0"/></StackPanel>
        </StackPanel>
-       <TextBlock Text="WORKSPACE" Foreground="#7188A5" FontSize="9" FontWeight="Bold" Margin="10,0,0,9" CharacterSpacing="1.2"/>
+       <TextBlock Text="WORKSPACE" Foreground="#7188A5" FontSize="9" FontWeight="Bold" Margin="10,0,0,9"/>
        <Button Content="⌂   Home" Click="DockHomeButton_Click" Style="{StaticResource NavButton}" Background="#263C6594" BorderBrush="#3F689BD0" Foreground="#F5F8FF"/>
        <Button Content="▦   My applications" Click="ShowLibraryButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="＋   Add application" Click="SelectButton_Click" Style="{StaticResource NavButton}"/>
        <Border Height="1" Background="#293B52" Margin="8,19,8,18"/>
-       <TextBlock Text="TOOLS" Foreground="#7188A5" FontSize="9" FontWeight="Bold" Margin="10,0,0,9" CharacterSpacing="1.2"/>
+       <TextBlock Text="TOOLS" Foreground="#7188A5" FontSize="9" FontWeight="Bold" Margin="10,0,0,9"/>
        <Button Content="◉   Runtime &amp; compatibility" Click="CheckRuntimeButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="≡   Diagnostics &amp; logs" Click="OpenRuntimeLogsButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="⚙   Settings" Click="OpenSettingsButton_Click" Style="{StaticResource NavButton}"/>
@@ -126,7 +126,7 @@
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <Grid Grid.Row="0" Margin="0,0,0,27">
       <StackPanel>
-       <TextBlock Text="YOUR ANDROID WORKSPACE" Foreground="#83B5F2" FontSize="10" FontWeight="Bold" CharacterSpacing="1.5"/>
+       <TextBlock Text="YOUR ANDROID WORKSPACE" Foreground="#83B5F2" FontSize="10" FontWeight="Bold"/>
        <TextBlock Text="Everything in its place." FontSize="32" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display" Margin="0,7,0,0"/>
        <TextBlock Text="Your Android apps, ready when you are." FontSize="13" Foreground="#A6B6CC" Margin="1,7,0,0"/>
       </StackPanel>
@@ -142,7 +142,7 @@
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,0">
        <Border Width="34" Height="34" CornerRadius="10" Background="#24365A7D" BorderBrush="#405B7C" BorderThickness="1"><TextBlock Text="▦" FontSize="16" Foreground="#A9CBF4" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-       <StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="YOUR LIBRARY" FontSize="9" Foreground="#7F94AF" FontWeight="Bold"/><TextBlock x:Name="OverviewAppCount" Text="0 apps" FontSize="14" Foreground="#EAF2FC" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
+       <StackPanel Margin="10,0,0,0" VerticalAlignment="Center"><TextBlock Text="YOUR LIBRARY" FontSize="9" Foreground="#7F94AF" FontWeight="Bold"/><TextBlock x:Name="OverviewAppCount" Text="0" FontSize="14" Foreground="#EAF2FC" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
       </StackPanel>
       <Border Grid.Column="1" Width="1" Height="30" Background="#34465E" Margin="0,2,25,0"/>
       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,0">
@@ -166,7 +166,7 @@
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Grid Grid.Row="0" Margin="0,0,0,12">
        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock Text="APP COLLECTION" FontSize="9" FontWeight="Bold" Foreground="#83B5F2" CharacterSpacing="1.4"/>
+        <TextBlock Text="APP COLLECTION" FontSize="9" FontWeight="Bold" Foreground="#83B5F2"/>
         <TextBlock x:Name="AppCountText" Text="  /  0 apps" FontSize="10" Foreground="#7F94AF" Margin="8,0,0,0"/>
        </StackPanel>
        <TextBlock Grid.Column="1" Text="DOUBLE-CLICK TO OPEN" FontSize="9" Foreground="#71839D" HorizontalAlignment="Right" VerticalAlignment="Center"/>
