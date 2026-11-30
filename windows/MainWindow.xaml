@@ -4,7 +4,7 @@
  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
  Title="NKK DroidBox" Width="1360" Height="900" MinWidth="980" MinHeight="650"
  WindowStartupLocation="CenterScreen" WindowState="Maximized" WindowStyle="None"
- ResizeMode="CanResize" Background="#0B1020" Foreground="#F4F7FC"
+ ResizeMode="CanResize" Background="Transparent" Foreground="#F4F7FC"
  AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver" KeyDown="Window_KeyDown" Opacity="0">
  <shell:WindowChrome.WindowChrome>
   <shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="7" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/>
@@ -71,7 +71,7 @@
  <Grid ClipToBounds="True">
   <Grid.Background>
    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-    <GradientStop Color="#101A2B" Offset="0"/><GradientStop Color="#0D1728" Offset=".48"/><GradientStop Color="#0A1220" Offset="1"/>
+    <GradientStop Color="#C0101A2B" Offset="0"/><GradientStop Color="#C00D1728" Offset=".48"/><GradientStop Color="#C00A1220" Offset="1"/>
    </LinearGradientBrush>
   </Grid.Background>
   <Ellipse Width="620" Height="620" Fill="#123D78C5" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-340,-170,0" IsHitTestVisible="False"><Ellipse.Effect><BlurEffect Radius="125"/></Ellipse.Effect></Ellipse>
