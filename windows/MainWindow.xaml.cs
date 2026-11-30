@@ -618,7 +618,7 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(userDataRoot);
             Directory.CreateDirectory(dataRoot);
             if (!File.Exists(runtimeConfig))
-                File.WriteAllText(runtimeConfig, "# NKK DroidBox runtime settings\\n");
+                File.WriteAllText(runtimeConfig, "# NKK DroidBox runtime settings\n");
 
             var psi = new ProcessStartInfo(_runtimePath)
             {
