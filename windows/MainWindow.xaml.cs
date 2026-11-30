@@ -597,6 +597,50 @@ public partial class MainWindow : Window
         UpdateRunButton();
         SaveRuntimeSettings();
     }
+    private void ManageGoogleServicesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
+        {
+            UpdateStatusText.Text = "The Android runtime is not available. Repair or update DroidBox first.";
+            return;
+        }
+        try
+        {
+            var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+            var legacyDataRoot = Path.Combine(userDataRoot, "LunariaData");
+            var dataRoot = Directory.Exists(legacyDataRoot)
+                ? legacyDataRoot
+                : Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var legacyConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            var runtimeConfig = File.Exists(legacyConfig)
+                ? legacyConfig
+                : Path.Combine(userDataRoot, "droidbox-runtime.conf");
+            Directory.CreateDirectory(userDataRoot);
+            Directory.CreateDirectory(dataRoot);
+            if (!File.Exists(runtimeConfig))
+                File.WriteAllText(runtimeConfig, "# NKK DroidBox runtime settings\\n");
+
+            var psi = new ProcessStartInfo(_runtimePath)
+            {
+                WorkingDirectory = Path.GetDirectoryName(_runtimePath) ?? AppContext.BaseDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = false
+            };
+            psi.ArgumentList.Add("--config");
+            psi.ArgumentList.Add(runtimeConfig);
+            psi.ArgumentList.Add("--google-services");
+            psi.ArgumentList.Add("--data-root");
+            psi.ArgumentList.Add(dataRoot);
+            Process.Start(psi);
+            UpdateStatusText.Text = "Google services manager opened. Use genuine Google-signed packages, then restart the Android app.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Could not open the Google services manager.", ex);
+            UpdateStatusText.Text = "Could not open Google services manager: " + ex.Message;
+        }
+    }
+
     private async void CheckRuntimeButton_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
