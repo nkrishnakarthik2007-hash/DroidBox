@@ -5,23 +5,23 @@
  WindowStartupLocation="CenterOwner" Background="#0B1020" Foreground="#F4F5FF">
  <Window.Resources>
   <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#F8F8FF"/><Setter Property="Background" Value="#735BFF"/><Setter Property="BorderBrush" Value="#8D7DFF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="15,9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Foreground" Value="#F8F8FF"/><Setter Property="Background" Value="#2868D7"/><Setter Property="BorderBrush" Value="#5790F0"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="15,9"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="surface" Property="Opacity" Value=".82"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="surface" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
-  <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#273148"/><Setter Property="BorderBrush" Value="#46516D"/></Style>
+  <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#1B2A40"/><Setter Property="BorderBrush" Value="#40516B"/></Style>
  </Window.Resources>
  <Grid Margin="24">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel>
-   <TextBlock Text="NKK  /  DROIDBOX  /  DEVELOPER TOOLS" Foreground="#AFA5FF" FontSize="10" FontWeight="Bold"/>
+   <TextBlock Text="NKK  /  DROIDBOX  /  DEVELOPER TOOLS" Foreground="#83B5F2" FontSize="10" FontWeight="Bold"/>
    <TextBlock Text="Diagnostics &amp; activity" FontSize="27" FontWeight="Bold" Margin="0,7,0,0"/>
    <TextBlock Text="Runtime output, errors and Windows environment details — ready to share with the developer." Foreground="#A8B3CD" FontSize="12" Margin="0,5,0,0"/>
   </StackPanel>
-  <Border Grid.Row="1" Margin="0,18,0,0" Background="#25213D" BorderBrush="#6256B9" BorderThickness="1" CornerRadius="14" Padding="14">
+  <Border Grid.Row="1" Margin="0,18,0,0" Background="#182A40" BorderBrush="#456A94" BorderThickness="1" CornerRadius="14" Padding="14">
    <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Center">
-     <TextBlock Text="SEND A DIAGNOSTIC REPORT" Foreground="#C8BFFF" FontSize="9" FontWeight="Bold"/>
+     <TextBlock Text="SEND A DIAGNOSTIC REPORT" Foreground="#B5D3F4" FontSize="9" FontWeight="Bold"/>
      <TextBlock Text="Prepare recent logs to share directly in this chat." Foreground="#F4F1FF" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0"/>
      <TextBlock Text="No GitHub CLI or account connection. The command creates a small ZIP of recent logs; APK files are never included." Foreground="#B9B4D4" FontSize="10" TextWrapping="Wrap" Margin="0,4,12,0"/>
     </StackPanel>
@@ -30,7 +30,7 @@
   </Border>
   <Grid Grid.Row="2" Margin="0,16,0,12">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <TextBox x:Name="SearchBox" Grid.Column="0" Height="36" VerticalContentAlignment="Center" Padding="10,4" Background="#172238" Foreground="#F4F5FF" BorderBrush="#46516D" TextChanged="SearchBox_TextChanged" ToolTip="Search messages"/>
+   <TextBox x:Name="SearchBox" Grid.Column="0" Height="36" VerticalContentAlignment="Center" Padding="10,4" Background="#172238" Foreground="#F4F5FF" BorderBrush="#40516B" TextChanged="SearchBox_TextChanged" ToolTip="Search messages"/>
    <ComboBox x:Name="LevelFilter" Grid.Column="1" Margin="8,0,0,0" Height="36" SelectedIndex="0" SelectionChanged="LevelFilter_SelectionChanged" Background="#172238" Foreground="#F4F5FF">
     <ComboBoxItem Content="All messages"/><ComboBoxItem Content="Errors only"/><ComboBoxItem Content="Warnings"/><ComboBoxItem Content="DroidBox only"/>
    </ComboBox>
