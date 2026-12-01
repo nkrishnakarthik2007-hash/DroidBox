@@ -7,6 +7,8 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -41,6 +43,9 @@ public final class MainActivity extends Activity {
         Button file = new Button(this);
         file.setText("Test private file access");
         file.setOnClickListener(v -> testPrivateFile());
+        Button webView = new Button(this);
+        webView.setText("Test Android WebView (local page)");
+        webView.setOnClickListener(v -> testWebView(root));
         root.addView(title);
         root.addView(status);
         root.addView(counter);
@@ -91,6 +96,30 @@ public final class MainActivity extends Activity {
         } catch (Exception e) {
             Log.e("DroidBoxSmokeTest", "SharedPreferences round-trip failed", e);
             return false;
+        }
+    }
+
+    private void testWebView(LinearLayout root) {
+        try {
+            status.setText("WebView: starting local page test...");
+            WebView webView = new WebView(this);
+            webView.setWebViewClient(new WebViewClient() {
+                @Override public void onPageFinished(WebView view, String url) {
+                    Log.i("DroidBoxSmokeTest", "WebView local page finished: " + url);
+                    status.setText("Android WebView local page: PASS");
+                }
+            });
+            root.addView(webView, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 320));
+            webView.loadDataWithBaseURL("https://droidbox.local/",
+                    "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>" +
+                    "<body style='font:18px sans-serif;padding:16px'><h2>DroidBox WebView Test</h2>" +
+                    "<p id='result'>Local HTML rendered.</p></body></html>",
+                    "text/html", "UTF-8", null);
+            Log.i("DroidBoxSmokeTest", "WebView instance created; local HTML submitted");
+        } catch (Throwable error) {
+            Log.e("DroidBoxSmokeTest", "WebView local page test failed", error);
+            status.setText("Android WebView: FAIL (" + error.getClass().getSimpleName() + ")");
         }
     }
 
