@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -60,7 +59,13 @@ public final class MainActivity extends Activity {
 
     private boolean verifyPrivateStorage() {
         try {
-            File target = new File(getFilesDir(), "droidbox-smoke-automatic.txt");
+            File filesDir = getFilesDir();
+            File target = new File(filesDir, "droidbox-smoke-automatic.txt");
+            Log.i("DroidBoxSmokeTest", "getFilesDir=" + filesDir.getAbsolutePath()
+                    + ", exists=" + filesDir.exists() + ", isDirectory=" + filesDir.isDirectory());
+            Log.i("DroidBoxSmokeTest", "dataDir=" + getApplicationInfo().dataDir
+                    + ", packageCodePath=" + getPackageCodePath()
+                    + ", privateFileTarget=" + target.getAbsolutePath());
             byte[] expected = "DroidBox private storage works".getBytes(StandardCharsets.UTF_8);
             try (FileOutputStream out = new FileOutputStream(target)) { out.write(expected); }
             byte[] actual = new byte[expected.length];
