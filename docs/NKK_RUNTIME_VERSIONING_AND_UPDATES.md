@@ -11,6 +11,12 @@ NKK Runtime is the Android compatibility engine, not simply an Android version l
 
 The current runtime baseline is a research starting point. It is **not yet a complete Android 17 implementation**. Android 17 is the first platform target for the NKK-owned compatibility roadmap; support must be reported feature-by-feature and app-by-app until the required Android platform surface is implemented and tested.
 
+## Actual bundled baseline (verified from packaging workflow)
+
+The current packaging workflow still bundles **Android 12 / API 31 framework resources** from Google SDK Platform 31. The existing Lunaria runtime and those resources do not amount to complete Android 12 support, and they do not provide Android 17 support. The Windows About window now reads the packaged `runtime-info.json` metadata so users can see the platform resource version actually shipped.
+
+Android 17 / API 37 remains the NKK development target. Moving from API 31 resources to API 37 requires obtaining and verifying the matching official platform resources, checking runtime resource-loading behaviour, implementing missing framework/API behaviour, and running compatibility tests. A metadata change alone is not an upgrade.
+
 ## Update channels
 
 1. **NKK Runtime engine updates** — NKK-built runtime binaries, compatibility fixes, native libraries and runtime resources.
