@@ -29,7 +29,8 @@ public partial class MainWindow : Window
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
     private bool _runtimeUpdateCheckRunning;
-    private bool _runtimeManaged; 
+    private bool _runtimeManaged;
+    private DispatcherTimer? _runtimeUpdateTimer;
     private readonly RuntimeUpdateService _runtimeUpdateService = new();
     private bool _isFullscreen;
     private WindowState _windowedState = WindowState.Maximized;
@@ -168,11 +169,17 @@ public partial class MainWindow : Window
         {
             await CheckForUpdatesAsync();
             await CheckForRuntimeUpdatesAsync();
+            _runtimeUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _runtimeUpdateTimer.Tick += async (_, _) => await CheckForRuntimeUpdatesAsync();
+            _runtimeUpdateTimer.Start();
         };
     }
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
-        => await CheckForUpdatesAsync();
+    {
+        await CheckForUpdatesAsync();
+        await CheckForRuntimeUpdatesAsync();
+    }
 
     private async Task CheckForUpdatesAsync()
     {
