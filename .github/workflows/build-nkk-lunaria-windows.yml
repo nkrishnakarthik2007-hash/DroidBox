@@ -39,6 +39,14 @@ jobs:
           echo "Luna UI commit: $(git -C runtime/lunaria/src/luna-ui rev-parse HEAD)"
           git -C runtime/lunaria status --short
 
+      - name: Apply and verify DroidBox Windows private-storage fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/patch_lunaria_windows_storage.py
+          git -C runtime/lunaria diff --check
+          git -C runtime/lunaria diff -- src/arm_exec.cpp
+
       - name: Set up Python 3.11 for upstream build scripts
         uses: actions/setup-python@v5
         with:
