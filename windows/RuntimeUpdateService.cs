@@ -80,6 +80,8 @@ internal sealed class RuntimeUpdateService
         var stagingRoot = Path.Combine(_root, "staging");
         Directory.CreateDirectory(stagingRoot);
         var packagePath = Path.Combine(stagingRoot, Guid.NewGuid().ToString("N") + ".zip");
+        if (packageResponse.Content.Headers.ContentLength is long length && length > 1_500_000_000)
+            throw new InvalidDataException("Runtime package exceeds the 1.5 GB safety limit.");
         await using (var output = File.Create(packagePath))
             await packageResponse.Content.CopyToAsync(output, cancellationToken);
 
@@ -102,6 +104,13 @@ internal sealed class RuntimeUpdateService
             var extractDirectory = Path.Combine(stagingRoot, "extract-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(extractDirectory);
             ZipFile.ExtractToDirectory(packagePath, extractDirectory, overwriteFiles: false);
+            var entries = ZipFile.OpenRead(packagePath);
+            try
+            {
+                if (entries.Entries.Count > 20000 || entries.Entries.Sum(x => x.Length) > 2_000_000_000)
+                    throw new InvalidDataException("Runtime archive exceeds extraction safety limits.");
+            }
+            finally { entries.Dispose(); }
             var runtimeExe = Path.Combine(extractDirectory, "lunaria.exe");
             var metadata = Path.Combine(extractDirectory, "runtime-info.json");
             if (!File.Exists(runtimeExe) || !File.Exists(metadata))
@@ -110,7 +119,10 @@ internal sealed class RuntimeUpdateService
             using (var metadataJson = JsonDocument.Parse(await File.ReadAllTextAsync(metadata, cancellationToken)))
             {
                 var platform = metadataJson.RootElement.GetProperty("androidApiLevel").GetInt32();
+                var packageVersion = metadataJson.RootElement.GetProperty("runtimeVersion").GetString();
                 if (platform < 1) throw new InvalidDataException("Runtime package has an invalid Android API level.");
+                if (!Version.TryParse(packageVersion, out var metadataVersion) || metadataVersion != releaseVersion)
+                    throw new InvalidDataException("Runtime package version does not match the release tag.");
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(versionDirectory)!);
