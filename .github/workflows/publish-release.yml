@@ -285,6 +285,32 @@ jobs:
           if (-not (Test-Path "artifacts/velopack/releases.win.json")) { throw "Velopack release feed was not generated." }
           if (-not (Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe")) { throw "Velopack installer was not generated." }
 
+      - name: Verify packaged application contains the runtime and required notices
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $package = Get-ChildItem "artifacts/velopack" -Filter "*-full.nupkg" | Select-Object -First 1
+          if (-not $package) { throw "Velopack full package was not generated." }
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            $entries = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($entry in $archive.Entries) { [void]$entries.Add($entry.FullName) }
+            $required = @(
+              "lib/app/DroidBox.Windows.exe",
+              "lib/app/scripts/apk_inspector.py",
+              "lib/app/runtime/Lunaria/lunaria.exe",
+              "lib/app/runtime/Lunaria/LICENSE",
+              "lib/app/runtime/Lunaria/THIRD-PARTY-NOTICES.txt",
+              "lib/app/runtime/Lunaria/licenses/Lunaria-MPL-2.0.txt"
+            )
+            foreach ($path in $required) {
+              if (-not $entries.Contains($path)) { throw "Installer package is missing required file: $path" }
+            }
+            "PASS: full installer package contains DroidBox, APK inspector, source-built Android runtime and required licence notices."
+          }
+          finally { $archive.Dispose() }
+
       - name: Upload installer preview artifact
         uses: actions/upload-artifact@v4
         with:
