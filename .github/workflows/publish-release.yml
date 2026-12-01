@@ -125,6 +125,17 @@ jobs:
           python scripts/install_framework_resources.py $frameworkZip $frameworkRoot
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $frameworkRoot "resources.arsc"))) { throw "Android framework resources were not installed." }
 
+          # Record the platform resources actually bundled; do not label API 31 as Android 17.
+          @{
+            runtimeName = "Lunaria (NKK-maintained build)"
+            runtimeSourceCommit = "1d538e7e0ddab3074131cfbce6f9d0825764316e"
+            androidRelease = "Android 12"
+            androidApiLevel = 31
+            frameworkResourceSource = "Google Android SDK Platform 31"
+            supportStatus = "experimental framework resources; not full Android 12 compatibility"
+            nextPlatformTarget = "Android 17 (API 37)"
+          } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $runtimeRoot "runtime-info.json") -Encoding UTF8
+
           $licenses = Join-Path $runtimeRoot "licenses"
           New-Item -ItemType Directory -Force -Path $licenses | Out-Null
           Invoke-WebRequest -Uri "https://raw.githubusercontent.com/yui0/lunaria/1d538e7e0ddab3074131cfbce6f9d0825764316e/LICENSE" -OutFile (Join-Path $licenses "Lunaria-MPL-2.0.txt")
@@ -302,6 +313,7 @@ jobs:
               "lib/app/DroidBox.Windows.exe",
               "lib/app/scripts/apk_inspector.py",
               "lib/app/runtime/Lunaria/lunaria.exe",
+              "lib/app/runtime/Lunaria/runtime-info.json",
               "lib/app/runtime/Lunaria/LICENSE",
               "lib/app/runtime/Lunaria/THIRD-PARTY-NOTICES.txt",
               "lib/app/runtime/Lunaria/licenses/Lunaria-MPL-2.0.txt"
