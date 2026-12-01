@@ -87,11 +87,25 @@ internal sealed class RuntimeUpdateService
         var packagePath = Path.Combine(stagingRoot, Guid.NewGuid().ToString("N") + ".zip");
         if (packageResponse.Content.Headers.ContentLength is long length && length > 1_500_000_000)
             throw new InvalidDataException("Runtime package exceeds the 1.5 GB safety limit.");
-        await using (var output = File.Create(packagePath))
-            await packageResponse.Content.CopyToAsync(output, cancellationToken);
+        var extractDirectory = Path.Combine(stagingRoot, "extract-" + Guid.NewGuid().ToString("N"));
 
         try
         {
+            // Enforce the limit while downloading too, including servers that omit Content-Length.
+            await using (var input = await packageResponse.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var output = new FileStream(packagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var buffer = new byte[81920];
+                long totalBytes = 0;
+                int read;
+                while ((read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken)) > 0)
+                {
+                    totalBytes += read;
+                    if (totalBytes > 1_500_000_000)
+                        throw new InvalidDataException("Runtime package exceeds the 1.5 GB safety limit.");
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                }
+            }
             using var checksumResponse = await Http.GetAsync(checksumUrl, cancellationToken);
             checksumResponse.EnsureSuccessStatusCode();
             var checksumText = await checksumResponse.Content.ReadAsStringAsync(cancellationToken);
@@ -115,7 +129,6 @@ internal sealed class RuntimeUpdateService
 
             var versionDirectoryName = "versions/" + releaseVersion;
             var versionDirectory = Path.Combine(_root, versionDirectoryName.Replace('/', Path.DirectorySeparatorChar));
-            var extractDirectory = Path.Combine(stagingRoot, "extract-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(extractDirectory);
             ZipFile.ExtractToDirectory(packagePath, extractDirectory, overwriteFiles: false);
             var runtimeExe = Path.Combine(extractDirectory, "lunaria.exe");
@@ -152,6 +165,7 @@ internal sealed class RuntimeUpdateService
         finally
         {
             try { File.Delete(packagePath); } catch { }
+            try { if (Directory.Exists(extractDirectory)) Directory.Delete(extractDirectory, recursive: true); } catch { }
         }
     }
 
