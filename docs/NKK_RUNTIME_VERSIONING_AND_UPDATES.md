@@ -24,18 +24,17 @@ Android 17 / API 37 remains the NKK development target. Moving from API 31 resou
 3. **DroidBox application updates** — the Windows launcher and UI. This can update independently of the runtime.
 4. **APK updates** — user-installed Android apps. Never update or replace these automatically without the user's choice.
 
-## Automatic update design
+## Remaining production update requirements
 
-- The runtime checks the NKK-owned update manifest on startup and periodically while DroidBox is running.
-- The manifest identifies the latest **stable** runtime release, supported Windows architecture, minimum launcher version, Android platform target/API level, release notes, package URL, package size and SHA-256 digest.
-- Use signed release metadata/packages; verify the signature and digest before installation. HTTPS alone is not the trust mechanism.
-- Download updates in the background, support resume/retry, and avoid downloading when the user is on a metered connection unless they opt in.
-- Stage updates separately from the active runtime. Close runtime processes cleanly, atomically switch versions, then run a startup health check.
-- Keep the previous known-good runtime for rollback if startup or health checks fail.
-- Never overwrite APKs, user data, app-private storage, settings, or saved runtime state during an engine update.
-- Provide settings for automatic updates, stable channel, update notifications, and manual check. Stable is the default; preview builds require explicit opt-in.
-- If no network is available, keep the installed runtime usable and retry later. Do not block launching an already-installed app just because the update server is unreachable.
-- Do not install an Android platform upgrade that drops required compatibility without a tested migration path. Keep release notes and a visible version/API label.
+The following are target requirements and are **not all implemented yet**:
+
+- Use a signed release manifest with channel, architecture, minimum launcher version, Android platform/API level, release notes, package URL, size and digest.
+- Verify the publisher signature and package digest using a public key embedded in the app. HTTPS and a checksum asset hosted beside the package are not sufficient by themselves.
+- Add resumable downloads, retry/backoff, and a metered-network setting.
+- Stage updates separately from the active runtime, verify the staged build, run a startup health check, and automatically roll back the active-version pointer if health checks fail.
+- Add settings for automatic updates, stable/preview channels, update notifications and manual checks. Stable remains the default; preview requires explicit opt-in.
+- Preserve APKs, user data, app-private storage, settings and runtime state. Offline operation must continue using the last known-good runtime.
+- Test Android API upgrades against a compatibility suite before promoting them to stable.
 
 ## First automatic runtime updater implementation
 
