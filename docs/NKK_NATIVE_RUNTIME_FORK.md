@@ -50,6 +50,12 @@ Workflow: `.github/workflows/build-nkk-lunaria-windows.yml`
 
 Upstream's own documentation says Windows packages can be produced with `make dist` under MSYS2 UCRT64 or `make dist-cross-win` from Linux. Its published native Windows display/audio status remains experimental, so a successful compile is not an app-compatibility pass.
 
+## Android platform target and update policy
+
+NKK Runtime's initial latest-platform target is **Android 17 (API level 37)**. The project must track the latest stable Android release over time, while retaining compatibility with older Android APIs where feasible. This is a target, not a claim that the current Lunaria-based baseline already implements Android 17.
+
+See [NKK Runtime platform target and automatic updates](NKK_RUNTIME_VERSIONING_AND_UPDATES.md) for the required separate update channels, signed update manifest, background download, staged installation, health checks, rollback, and user-data preservation.
+
 ## Product requirements
 
 ### Windows shell and launcher
