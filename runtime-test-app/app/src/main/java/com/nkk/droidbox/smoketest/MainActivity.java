@@ -48,7 +48,45 @@ public final class MainActivity extends Activity {
         root.addView(file);
         setContentView(root);
         Log.d("DroidBoxSmokeTest", "JNI varargs regression probe");
-        status.setText("Ready. Previous taps: " + clicks + "\nLaunch + Activity lifecycle: PASS");
+        boolean privateStoragePassed = verifyPrivateStorage();
+        boolean preferencesPassed = verifyPreferences();
+        Log.d("DroidBoxSmokeTest", "Private storage round-trip " + (privateStoragePassed ? "PASS" : "FAIL"));
+        Log.d("DroidBoxSmokeTest", "SharedPreferences round-trip " + (preferencesPassed ? "PASS" : "FAIL"));
+        status.setText("Ready. Previous taps: " + clicks
+                + "\nLaunch + Activity lifecycle: PASS"
+                + "\nPrivate storage: " + (privateStoragePassed ? "PASS" : "FAIL")
+                + "\nPreferences: " + (preferencesPassed ? "PASS" : "FAIL"));
+    }
+
+    private boolean verifyPrivateStorage() {
+        try {
+            File target = new File(getFilesDir(), "droidbox-smoke-automatic.txt");
+            byte[] expected = "DroidBox private storage works".getBytes(StandardCharsets.UTF_8);
+            try (FileOutputStream out = new FileOutputStream(target)) { out.write(expected); }
+            byte[] actual = new byte[expected.length];
+            try (FileInputStream in = new FileInputStream(target)) {
+                int count = in.read(actual);
+                return count == expected.length
+                        && new String(actual, StandardCharsets.UTF_8).equals(new String(expected, StandardCharsets.UTF_8));
+            }
+        } catch (Exception e) {
+            Log.e("DroidBoxSmokeTest", "Private storage round-trip failed", e);
+            return false;
+        }
+    }
+
+    private boolean verifyPreferences() {
+        try {
+            String key = "droidbox_smoke_preferences_probe";
+            String expected = "preferences-round-trip-ok";
+            boolean saved = getPreferences(MODE_PRIVATE).edit().putString(key, expected).commit();
+            String actual = getPreferences(MODE_PRIVATE).getString(key, "");
+            getPreferences(MODE_PRIVATE).edit().remove(key).commit();
+            return saved && expected.equals(actual);
+        } catch (Exception e) {
+            Log.e("DroidBoxSmokeTest", "SharedPreferences round-trip failed", e);
+            return false;
+        }
     }
 
     private void testPrivateFile() {
