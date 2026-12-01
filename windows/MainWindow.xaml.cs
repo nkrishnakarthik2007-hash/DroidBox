@@ -28,6 +28,9 @@ public partial class MainWindow : Window
     private Process? _activeRuntimeProcess;
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
+    private bool _runtimeUpdateCheckRunning;
+    private bool _runtimeManaged; 
+    private readonly RuntimeUpdateService _runtimeUpdateService = new();
     private bool _isFullscreen;
     private WindowState _windowedState = WindowState.Maximized;
     private Rect _windowedBounds;
@@ -161,7 +164,11 @@ public partial class MainWindow : Window
         LoadRuntimeSettings();
         RefreshOverviewCards();
         AppLog.Info("Launcher constructor completed.");
-        Loaded += async (_, _) => await CheckForUpdatesAsync();
+        Loaded += async (_, _) =>
+        {
+            await CheckForUpdatesAsync();
+            await CheckForRuntimeUpdatesAsync();
+        };
     }
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
@@ -231,6 +238,41 @@ public partial class MainWindow : Window
             _updateCheckRunning = false;
         }
     }
+    private async Task CheckForRuntimeUpdatesAsync()
+    {
+        if (_runtimeUpdateCheckRunning || !_runtimeManaged) return;
+        _runtimeUpdateCheckRunning = true;
+        try
+        {
+            UpdateStatusText.Text = "Checking for NKK Runtime updates…";
+            var progress = new Progress<string>(message => UpdateStatusText.Text = message);
+            var updatedPath = await _runtimeUpdateService.CheckAndInstallLatestAsync(
+                _runtimePath, progress, CancellationToken.None);
+            if (!string.IsNullOrWhiteSpace(updatedPath))
+            {
+                _runtimePath = updatedPath;
+                UpdateRunButton();
+                RefreshOverviewCards();
+                RuntimePathText.Text = "NKK Runtime · " + Path.GetFileName(updatedPath);
+                UpdateStatusText.Text = "NKK Runtime updated safely. New version will be used for the next Android app launch.";
+                AppLog.Info("NKK Runtime update installed side-by-side. Existing app data was preserved.");
+            }
+            else
+            {
+                UpdateStatusText.Text = "DroidBox and NKK Runtime update checks completed.";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "NKK Runtime update check unavailable. Your installed runtime and app data are unchanged.";
+            AppLog.Warning("NKK Runtime update check failed: " + ex.Message);
+        }
+        finally
+        {
+            _runtimeUpdateCheckRunning = false;
+        }
+    }
+
     private void SelectButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Title = "Select Android APK", Filter = "Android packages (*.apk;*.xapk;*.apkm;*.apks;*.aab)|*.apk;*.xapk;*.apkm;*.apks;*.aab|APK files (*.apk)|*.apk|Android bundles (*.xapk;*.apkm;*.apks;*.aab)|*.xapk;*.apkm;*.apks;*.aab|All files (*.*)|*.*", CheckFileExists = true };
@@ -592,6 +634,7 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = "Select Android runtime component", Filter = "Runtime executable (*.exe)|*.exe", CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         _runtimePath = dialog.FileName;
+        _runtimeManaged = false;
         var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
         RuntimePathText.Text = string.IsNullOrWhiteSpace(version) ? Path.GetFileName(_runtimePath) : $"{Path.GetFileName(_runtimePath)} • {version}";
         UpdateRunButton();
@@ -974,15 +1017,27 @@ public partial class MainWindow : Window
         {
             // Prefer the runtime shipped with this app version. This also migrates
             // installations that previously saved a path to an older Stubuika build.
+            var managedRuntime = _runtimeUpdateService.GetCurrentInstalledRuntime();
+            if (!string.IsNullOrWhiteSpace(managedRuntime))
+            {
+                _runtimePath = managedRuntime;
+                _runtimeManaged = true;
+            }
             var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
-            if (Directory.Exists(bundledRoot))
+            if (string.IsNullOrWhiteSpace(_runtimePath) && Directory.Exists(bundledRoot))
+            {
                 _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+                _runtimeManaged = !string.IsNullOrWhiteSpace(_runtimePath);
+            }
             // Backward-compatible fallback for older preview builds.
             if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var previousRuntimeRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
                 if (Directory.Exists(previousRuntimeRoot))
+                {
                     _runtimePath = Directory.EnumerateFiles(previousRuntimeRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
+                    _runtimeManaged = !string.IsNullOrWhiteSpace(_runtimePath);
+                }
             }
             if (string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(SettingsPath))
             {
