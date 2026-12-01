@@ -37,6 +37,19 @@ Android 17 / API 37 remains the NKK development target. Moving from API 31 resou
 - If no network is available, keep the installed runtime usable and retry later. Do not block launching an already-installed app just because the update server is unreachable.
 - Do not install an Android platform upgrade that drops required compatibility without a tested migration path. Keep release notes and a visible version/API label.
 
+## First automatic runtime updater implementation
+
+The Windows app now contains a first implementation of a separate NKK Runtime updater:
+
+- Checks the latest stable GitHub release at startup and every six hours while DroidBox remains open; the manual update button checks both the launcher and runtime.
+- Looks for the separate `NKKRuntime-win-x64.zip` and `NKKRuntime-win-x64.sha256` release assets. Launcher-only historical releases are ignored.
+- Downloads the package in the background, verifies its SHA-256 against the accompanying checksum asset, checks archive size and contents, and confirms the runtime version matches the release tag.
+- Installs into `%LOCALAPPDATA%\\NKK\\NKKRuntime\\versions\\<version>` and changes `current.json` only after validation. Existing runtime versions remain side-by-side.
+- The app uses the selected installed runtime for subsequent launches. APKs, app-private data, settings and runtime data are not part of the update package and are not intentionally modified.
+- If the network is unavailable or no runtime asset exists, the current runtime remains available.
+
+**Security limitation:** the initial checksum is distributed as a separate asset from the same GitHub Release. It detects accidental corruption and mismatched downloads, but it is not an independent publisher signature. Before calling this production-secure, add a public-key signature over the release manifest/package and verify it using a public key embedded in the app. This first updater is a prototype and must pass the release tests below before general distribution.
+
 ## Release gates
 
 A stable NKK Runtime update must pass:
