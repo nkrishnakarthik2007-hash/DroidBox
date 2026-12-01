@@ -103,19 +103,21 @@ internal sealed class RuntimeUpdateService
             if (!CryptographicOperations.FixedTimeEquals(
                 Convert.FromHexString(expected), Convert.FromHexString(actual)))
                 throw new InvalidDataException("NKK Runtime package SHA-256 verification failed.");
+            if (new FileInfo(packagePath).Length > 1_500_000_000)
+                throw new InvalidDataException("Runtime package exceeds the 1.5 GB safety limit.");
+
+            // Inspect archive limits BEFORE extracting any entry to disk.
+            using (var entries = ZipFile.OpenRead(packagePath))
+            {
+                if (entries.Entries.Count > 20000 || entries.Entries.Sum(x => x.Length) > 2_000_000_000)
+                    throw new InvalidDataException("Runtime archive exceeds extraction safety limits.");
+            }
 
             var versionDirectoryName = "versions/" + releaseVersion;
             var versionDirectory = Path.Combine(_root, versionDirectoryName.Replace('/', Path.DirectorySeparatorChar));
             var extractDirectory = Path.Combine(stagingRoot, "extract-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(extractDirectory);
             ZipFile.ExtractToDirectory(packagePath, extractDirectory, overwriteFiles: false);
-            var entries = ZipFile.OpenRead(packagePath);
-            try
-            {
-                if (entries.Entries.Count > 20000 || entries.Entries.Sum(x => x.Length) > 2_000_000_000)
-                    throw new InvalidDataException("Runtime archive exceeds extraction safety limits.");
-            }
-            finally { entries.Dispose(); }
             var runtimeExe = Path.Combine(extractDirectory, "lunaria.exe");
             var metadata = Path.Combine(extractDirectory, "runtime-info.json");
             if (!File.Exists(runtimeExe) || !File.Exists(metadata))
