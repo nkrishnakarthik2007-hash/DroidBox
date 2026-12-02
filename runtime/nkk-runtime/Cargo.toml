@@ -1,0 +1,12 @@
+[package]
+name = "nkk-runtime-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Original NKK Runtime foundations"
+
+[lib]
+name = "nkk_runtime_core"
+path = "src/lib.rs"
+
+[dependencies]
