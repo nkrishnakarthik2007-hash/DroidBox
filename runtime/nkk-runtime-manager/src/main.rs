@@ -59,6 +59,7 @@ fn usage() {
     println!("  nkk-runtime doctor");
     println!("  nkk-runtime avds");
     println!("  nkk-runtime devices");
+    println!("  nkk-runtime wait <adb-serial>");
     println!("  nkk-runtime start <avd-name>");
     println!("  nkk-runtime stop <adb-serial>");
     println!("  nkk-runtime install <adb-serial> <apk-path>");
@@ -126,9 +127,20 @@ fn main() -> ExitCode {
                 "-avd".to_string(),
                 avd.clone(),
                 "-no-boot-anim".to_string(),
-                "-no-snapshot-save".to_string(),
+                "-accel".to_string(),
+                "auto".to_string(),
             ];
             match SdkTools::run(&tools.emulator, &args) {
+                Ok(code) => code,
+                Err(error) => {
+                    eprintln!("{error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        "wait" if rest.len() == 1 => {
+            let args = vec!["-s".to_string(), rest[0].clone(), "wait-for-device".to_string()];
+            match SdkTools::run(&tools.adb, &args) {
                 Ok(code) => code,
                 Err(error) => {
                     eprintln!("{error}");
@@ -150,6 +162,11 @@ fn main() -> ExitCode {
             let apk = Path::new(&rest[1]);
             if !apk.is_file() {
                 eprintln!("APK file does not exist: {}", apk.display());
+                return ExitCode::FAILURE;
+            }
+            let wait_args = vec!["-s".to_string(), rest[0].clone(), "wait-for-device".to_string()];
+            if let Err(error) = SdkTools::run(&tools.adb, &wait_args) {
+                eprintln!("{error}");
                 return ExitCode::FAILURE;
             }
             let args = vec![
