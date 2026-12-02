@@ -45,3 +45,20 @@ The existing AudioTrack PCM mixer is a possible integration point, but it is not
 - Invalid IDs and calls after release produce Android-compatible failures rather than false success.
 - Existing AudioTrack and baseline runtime smoke tests remain green.
 - Hunter Assassin is retested separately; passing this probe alone does not establish that the game works.
+
+
+## Pinned-source audit (2026-12-02)
+
+The audit was performed against Lunaria commit `1d538e7e0ddab3074131cfbce6f9d0825764316e`, not against a moving upstream branch.
+
+- `src/dvm/platform_classes.h` contains descriptors for `SoundPool`, `SoundPool$Builder`, `SoundPool$OnLoadCompleteListener` and related helper classes.
+- A case-sensitive search of the complete pinned `src/dvm/dvm_runtime.c` found no SoundPool method implementation or method-table entry.
+- The AudioTrack method table is present in `src/dvm/dvm_runtime.c` (around lines 84965-84993) and includes constructor, play, stop, release, write, pause, flush and volume methods.
+- AudioTrack delegates PCM output to `luna_at_create`, `luna_at_play`, `luna_at_write`, `luna_at_volume`, `luna_at_flush` and `luna_at_destroy`.
+- `src/dvm/dvm_media.h` is currently centered on image/video/media codec interfaces; it does not expose a SoundPool sample mixer API.
+
+### Engineering implication
+
+Do not implement SoundPool as a thin alias to one AudioTrack per stream without checking the shared output-device design. That could create multiple device outputs, incorrect stream mixing, and lifecycle races. First inspect the complete `luna_audio_track` implementation and host output callback, then choose one shared mixer with per-stream cursors and gain/rate state. Keep guest DVM object handling in `dvm_runtime.c` and keep decoded sample/mixer state independent of DVM heap references where practical.
+
+The test button is a compatibility probe only. A green APK build proves the Java test harness compiles; it does not prove that SoundPool works in the runtime.
