@@ -57,12 +57,16 @@ impl std::fmt::Display for ApkError {
 impl std::error::Error for ApkError {}
 
 fn u16_at(bytes: &[u8], offset: usize) -> Result<u16, ApkError> {
-    let value = bytes.get(offset..offset + 2).ok_or(ApkError::TruncatedEntry)?;
+    let value = bytes
+        .get(offset..offset + 2)
+        .ok_or(ApkError::TruncatedEntry)?;
     Ok(u16::from_le_bytes([value[0], value[1]]))
 }
 
 fn u32_at(bytes: &[u8], offset: usize) -> Result<u32, ApkError> {
-    let value = bytes.get(offset..offset + 4).ok_or(ApkError::TruncatedEntry)?;
+    let value = bytes
+        .get(offset..offset + 4)
+        .ok_or(ApkError::TruncatedEntry)?;
     Ok(u32::from_le_bytes([value[0], value[1], value[2], value[3]]))
 }
 
@@ -73,10 +77,13 @@ fn safe_archive_path(path: &str) -> bool {
     if path.contains('\\') || path.contains(':') || path.chars().any(char::is_control) {
         return false;
     }
-    path.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
-        || (path.ends_with('/') && path.trim_end_matches('/').split('/').all(|part| {
-            !part.is_empty() && part != "." && part != ".."
-        }))
+    path.split('/')
+        .all(|part| !part.is_empty() && part != "." && part != "..")
+        || (path.ends_with('/')
+            && path
+                .trim_end_matches('/')
+                .split('/')
+                .all(|part| !part.is_empty() && part != "." && part != ".."))
 }
 
 /// Read a bounded inventory from ZIP bytes. ZIP64 and multi-disk archives are
@@ -102,10 +109,7 @@ pub fn inspect_apk(bytes: &[u8]) -> Result<ApkInventory, ApkError> {
     if disk_number != 0 || central_disk != 0 || disk_entries != total_entries {
         return Err(ApkError::MultiDiskArchive);
     }
-    if total_entries == u16::MAX
-        || central_size == u32::MAX
-        || central_offset == u32::MAX
-    {
+    if total_entries == u16::MAX || central_size == u32::MAX || central_offset == u32::MAX {
         return Err(ApkError::Zip64Unsupported);
     }
     if usize::from(total_entries) > MAX_ENTRIES {
@@ -145,7 +149,9 @@ pub fn inspect_apk(bytes: &[u8]) -> Result<ApkInventory, ApkError> {
             .and_then(|n| n.checked_add(extra_len))
             .and_then(|n| n.checked_add(entry_comment_len))
             .ok_or(ApkError::SizeOverflow)?;
-        let record_end = cursor.checked_add(record_len).ok_or(ApkError::SizeOverflow)?;
+        let record_end = cursor
+            .checked_add(record_len)
+            .ok_or(ApkError::SizeOverflow)?;
         if record_end > end {
             return Err(ApkError::TruncatedEntry);
         }
@@ -156,9 +162,15 @@ pub fn inspect_apk(bytes: &[u8]) -> Result<ApkInventory, ApkError> {
         }
         if method != 0 && method != 8 {
             let name = String::from_utf8_lossy(&bytes[cursor + 46..cursor + 46 + name_len]);
-            return Err(ApkError::UnsupportedCompression { path: name.into_owned(), method });
+            return Err(ApkError::UnsupportedCompression {
+                path: name.into_owned(),
+                method,
+            });
         }
-        if compressed_size == u32::MAX || uncompressed_size == u32::MAX || local_header_offset == u32::MAX {
+        if compressed_size == u32::MAX
+            || uncompressed_size == u32::MAX
+            || local_header_offset == u32::MAX
+        {
             return Err(ApkError::Zip64Unsupported);
         }
         if u64::from(uncompressed_size) > MAX_ENTRY_BYTES {
@@ -167,14 +179,17 @@ pub fn inspect_apk(bytes: &[u8]) -> Result<ApkInventory, ApkError> {
         }
 
         let raw_name = &bytes[cursor + 46..cursor + 46 + name_len];
-        let path = std::str::from_utf8(raw_name).map_err(|_| ApkError::InvalidUtf8Path)?.to_owned();
+        let path = std::str::from_utf8(raw_name)
+            .map_err(|_| ApkError::InvalidUtf8Path)?
+            .to_owned();
         if !safe_archive_path(&path) {
             return Err(ApkError::UnsafePath(path));
         }
         if !paths.insert(path.clone()) {
             return Err(ApkError::DuplicatePath(path));
         }
-        let local_offset = usize::try_from(local_header_offset).map_err(|_| ApkError::SizeOverflow)?;
+        let local_offset =
+            usize::try_from(local_header_offset).map_err(|_| ApkError::SizeOverflow)?;
         if bytes.get(local_offset..local_offset + 4) != Some(b"PK\x03\x04") {
             return Err(ApkError::InvalidCentralDirectory);
         }
@@ -197,7 +212,10 @@ pub fn inspect_apk(bytes: &[u8]) -> Result<ApkInventory, ApkError> {
         return Err(ApkError::InvalidCentralDirectory);
     }
 
-    Ok(ApkInventory { entries, total_uncompressed_bytes })
+    Ok(ApkInventory {
+        entries,
+        total_uncompressed_bytes,
+    })
 }
 
 #[cfg(test)]
