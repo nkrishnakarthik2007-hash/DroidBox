@@ -260,7 +260,7 @@ public partial class MainWindow : Window
                 _runtimePath = updatedPath;
                 UpdateRunButton();
                 RefreshOverviewCards();
-                RuntimePathText.Text = "NKK Runtime · " + Path.GetFileName(updatedPath);
+                RuntimePathText.Text = GetRuntimeDisplayName(updatedPath);
                 UpdateStatusText.Text = "NKK Runtime updated safely. New version will be used for the next Android app launch.";
                 AppLog.Info("NKK Runtime update installed side-by-side. Existing app data was preserved.");
             }
@@ -643,7 +643,7 @@ public partial class MainWindow : Window
         _runtimePath = dialog.FileName;
         _runtimeManaged = false;
         var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
-        RuntimePathText.Text = string.IsNullOrWhiteSpace(version) ? Path.GetFileName(_runtimePath) : $"{Path.GetFileName(_runtimePath)} • {version}";
+        RuntimePathText.Text = GetRuntimeDisplayName(_runtimePath);
         UpdateRunButton();
         SaveRuntimeSettings();
     }
@@ -955,6 +955,23 @@ public partial class MainWindow : Window
             && File.Exists(_runtimePath)
             && !(_activeRuntimeProcess is { HasExited: false });
     }
+    private static string GetRuntimeDisplayName(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return "NKK DroidBox Runtime · not detected";
+        try
+        {
+            var version = FileVersionInfo.GetVersionInfo(path).FileVersion;
+            return string.IsNullOrWhiteSpace(version)
+                ? "NKK DroidBox Runtime · experimental"
+                : $"NKK DroidBox Runtime · {version}";
+        }
+        catch
+        {
+            return "NKK DroidBox Runtime · version unavailable";
+        }
+    }
+
     private static string? ReadRuntimeConfigValue(string configPath, string key)
     {
         try
@@ -1059,7 +1076,7 @@ public partial class MainWindow : Window
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
-                ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+                ? GetRuntimeDisplayName(_runtimePath)
                 : "NKK DroidBox Runtime is missing from this build.";
             UpdateRunButton();
         }
