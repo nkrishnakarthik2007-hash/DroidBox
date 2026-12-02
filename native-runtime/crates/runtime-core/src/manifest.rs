@@ -92,16 +92,23 @@ impl StringPool {
                 let _utf16_len = length8(b, &mut p, end)?;
                 let byte_len = length8(b, &mut p, end)?;
                 let finish = p.checked_add(byte_len).ok_or(ManifestError::SizeOverflow)?;
-                if finish >= end || b[finish] != 0 { return Err(ManifestError::InvalidStringEncoding); }
-                let text = std::str::from_utf8(&b[p..finish]).map_err(|_| ManifestError::InvalidStringEncoding)?;
+                if finish >= end || b[finish] != 0 {
+                    return Err(ManifestError::InvalidStringEncoding);
+                }
+                let text = std::str::from_utf8(&b[p..finish])
+                    .map_err(|_| ManifestError::InvalidStringEncoding)?;
                 text.to_owned()
             } else {
                 let units = length16(b, &mut p, end)?;
                 let byte_len = units.checked_mul(2).ok_or(ManifestError::SizeOverflow)?;
                 let finish = p.checked_add(byte_len).ok_or(ManifestError::SizeOverflow)?;
-                if finish + 2 > end || u16_at(b, finish)? != 0 { return Err(ManifestError::InvalidStringEncoding); }
+                if finish + 2 > end || u16_at(b, finish)? != 0 {
+                    return Err(ManifestError::InvalidStringEncoding);
+                }
                 let mut words = Vec::with_capacity(units);
-                for at in (p..finish).step_by(2) { words.push(u16_at(b, at)?); }
+                for at in (p..finish).step_by(2) {
+                    words.push(u16_at(b, at)?);
+                }
                 String::from_utf16(&words).map_err(|_| ManifestError::InvalidStringEncoding)?
             };
             values.push(value);
@@ -109,29 +116,39 @@ impl StringPool {
         Ok(Self { values })
     }
     fn get(&self, index: u32) -> Result<&str, ManifestError> {
-        self.values.get(index as usize).map(String::as_str)
+        self.values
+            .get(index as usize)
+            .map(String::as_str)
             .ok_or(ManifestError::InvalidStringIndex(index))
     }
 }
 
 /// Extract basic identity fields from a compiled AndroidManifest.xml.
 pub fn parse_binary_manifest(bytes: &[u8]) -> Result<ManifestInfo, ManifestError> {
-    if bytes.len() < 8 { return Err(ManifestError::TooSmall); }
+    if bytes.len() < 8 {
+        return Err(ManifestError::TooSmall);
+    }
     if u16_at(bytes, 0)? != RES_XML_TYPE || u16_at(bytes, 2)? < 8 {
         return Err(ManifestError::InvalidXmlHeader);
     }
     let declared = u32_at(bytes, 4)? as usize;
-    if declared != bytes.len() { return Err(ManifestError::InvalidXmlHeader); }
+    if declared != bytes.len() {
+        return Err(ManifestError::InvalidXmlHeader);
+    }
 
     let mut pool: Option<StringPool> = None;
     let mut cursor = u16_at(bytes, 2)? as usize;
     let mut result: Option<ManifestInfo> = None;
     while cursor < bytes.len() {
-        if cursor + 8 > bytes.len() { return Err(ManifestError::InvalidChunk("truncated header")); }
+        if cursor + 8 > bytes.len() {
+            return Err(ManifestError::InvalidChunk("truncated header"));
+        }
         let kind = u16_at(bytes, cursor)?;
         let header_size = u16_at(bytes, cursor + 2)? as usize;
         let chunk_size = u32_at(bytes, cursor + 4)? as usize;
-        let end = cursor.checked_add(chunk_size).ok_or(ManifestError::SizeOverflow)?;
+        let end = cursor
+            .checked_add(chunk_size)
+            .ok_or(ManifestError::SizeOverflow)?;
         if header_size < 8 || chunk_size < header_size || end > bytes.len() {
             return Err(ManifestError::InvalidChunk("chunk bounds"));
         }
@@ -139,13 +156,17 @@ pub fn parse_binary_manifest(bytes: &[u8]) -> Result<ManifestInfo, ManifestError
             pool = Some(StringPool::parse(bytes, cursor, chunk_size, header_size)?);
         } else if kind == RES_XML_START_ELEMENT_TYPE {
             let strings = pool.as_ref().ok_or(ManifestError::MissingStringPool)?;
-            if header_size < 16 || chunk_size < 36 { return Err(ManifestError::InvalidChunk("start element")); }
+            if header_size < 16 || chunk_size < 36 {
+                return Err(ManifestError::InvalidChunk("start element"));
+            }
             let element_name = strings.get(u32_at(bytes, cursor + 20)?)?;
             if element_name == "manifest" && result.is_none() {
                 let attr_start = u16_at(bytes, cursor + 24)? as usize;
                 let attr_size = u16_at(bytes, cursor + 26)? as usize;
                 let attr_count = u16_at(bytes, cursor + 28)? as usize;
-                if attr_size < 20 || attr_count > 4096 { return Err(ManifestError::InvalidChunk("attribute table")); }
+                if attr_size < 20 || attr_count > 4096 {
+                    return Err(ManifestError::InvalidChunk("attribute table"));
+                }
                 let base = cursor
                     .checked_add(16)
                     .and_then(|v| v.checked_add(attr_start))
