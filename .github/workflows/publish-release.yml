@@ -157,6 +157,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LUNARIA_WEB_TRACE: "1"
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -230,8 +231,8 @@ jobs:
           $stdoutTask = $process.StandardOutput.ReadToEndAsync()
           $stderrTask = $process.StandardError.ReadToEndAsync()
           Start-Sleep -Seconds 2
-          if (-not $process.WaitForExit(6000)) {
-            "Runtime remained active for 8 seconds; stopping the smoke-test process." | Set-Content smoke-test-result.txt
+          if (-not $process.WaitForExit(18000)) {
+            "Runtime remained active for 20 seconds; stopping the smoke-test process." | Set-Content smoke-test-result.txt
             $process.Kill($true)
             $process.WaitForExit()
           } else {
