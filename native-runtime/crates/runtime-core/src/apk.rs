@@ -227,6 +227,7 @@ mod tests {
         out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
+        out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(&0_u32.to_le_bytes());
         out.extend_from_slice(&local_offset.to_le_bytes());
         out.extend_from_slice(path);
