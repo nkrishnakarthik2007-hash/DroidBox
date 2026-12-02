@@ -229,7 +229,7 @@ mod tests {
         out.extend_from_slice(&20_u16.to_le_bytes());
         out.extend_from_slice(&flags.to_le_bytes());
         out.extend_from_slice(&method.to_le_bytes());
-        out.extend_from_slice(&[0; 12]);
+        out.extend_from_slice(&[0; 16]);
         out.extend_from_slice(&(path.len() as u16).to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(path);
@@ -240,7 +240,7 @@ mod tests {
         out.extend_from_slice(&20_u16.to_le_bytes());
         out.extend_from_slice(&flags.to_le_bytes());
         out.extend_from_slice(&method.to_le_bytes());
-        out.extend_from_slice(&[0; 12]);
+        out.extend_from_slice(&[0; 16]);
         out.extend_from_slice(&(path.len() as u16).to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
         out.extend_from_slice(&0_u16.to_le_bytes());
