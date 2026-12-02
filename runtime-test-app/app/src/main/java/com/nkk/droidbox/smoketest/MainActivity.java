@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
+    private static final String WEBVIEW_TITLE = "NKK_DROIDBOX_WEBVIEW_OK";
     private TextView status;
     private int clicks;
 
@@ -44,7 +45,7 @@ public final class MainActivity extends Activity {
         file.setText("Test private file access");
         file.setOnClickListener(v -> testPrivateFile());
         Button webView = new Button(this);
-        webView.setText("Test Android WebView (local page)");
+        webView.setText("Retry Android WebView test");
         webView.setOnClickListener(v -> testWebView(root));
         root.addView(title);
         root.addView(status);
@@ -61,6 +62,8 @@ public final class MainActivity extends Activity {
                 + "\nLaunch + Activity lifecycle: PASS"
                 + "\nPrivate storage: " + (privateStoragePassed ? "PASS" : "FAIL")
                 + "\nPreferences: " + (preferencesPassed ? "PASS" : "FAIL"));
+        // Run on startup so CI verifies WebView without synthesising a user tap.
+        testWebView(root);
     }
 
     private boolean verifyPrivateStorage() {
@@ -102,22 +105,32 @@ public final class MainActivity extends Activity {
 
     private void testWebView(LinearLayout root) {
         try {
-            status.setText("WebView: starting local page test...");
+            status.setText("WebView: loading local HTML automatically...");
             WebView webView = new WebView(this);
             webView.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(WebView view, String url) {
-                    Log.i("DroidBoxSmokeTest", "WebView local page finished: " + url);
-                    status.setText("Android WebView local page: PASS");
+                    String pageTitle = view.getTitle();
+                    boolean loaded = WEBVIEW_TITLE.equals(pageTitle) && view.getProgress() == 100;
+                    Log.i("DroidBoxSmokeTest", "WebView local page finished: " + url
+                            + ", title=" + pageTitle + ", progress=" + view.getProgress());
+                    if (loaded) {
+                        Log.i("DroidBoxSmokeTest", "WebView local HTML render PASS");
+                        status.setText("Android WebView local HTML: PASS");
+                    } else {
+                        Log.e("DroidBoxSmokeTest", "WebView local HTML render FAIL: expected title marker");
+                        status.setText("Android WebView local HTML: FAIL");
+                    }
                 }
             });
             root.addView(webView, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, 320));
             webView.loadDataWithBaseURL("https://droidbox.local/",
-                    "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>" +
-                    "<body style='font:18px sans-serif;padding:16px'><h2>DroidBox WebView Test</h2>" +
-                    "<p id='result'>Local HTML rendered.</p></body></html>",
+                    "<!doctype html><html><head><title>" + WEBVIEW_TITLE
+                    + "</title><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+                    + "<body style='font:18px sans-serif;padding:16px'><h2>DroidBox WebView Test</h2>"
+                    + "<p id='result'>NKK_DROIDBOX_WEBVIEW_BODY_OK</p></body></html>",
                     "text/html", "UTF-8", null);
-            Log.i("DroidBoxSmokeTest", "WebView instance created; local HTML submitted");
+            Log.i("DroidBoxSmokeTest", "WebView instance created; local HTML submitted automatically");
         } catch (Throwable error) {
             Log.e("DroidBoxSmokeTest", "WebView local page test failed", error);
             status.setText("Android WebView: FAIL (" + error.getClass().getSimpleName() + ")");
