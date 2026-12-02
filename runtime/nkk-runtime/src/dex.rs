@@ -15,9 +15,9 @@ pub enum DexParseError {
     UnsupportedVersion,
     BadHeaderSize(u32),
     BadEndianTag(u32),
-    FileSizeMismatch { declared: u32, actual: usize },
-    SectionOutOfBounds { name: &'static str, count: u32, offset: u32 },
-    MisalignedOffset { name: &'static str, offset: u32 },
+    FileSizeMismatch {\n        declared: u32,\n        actual: usize,\n    },
+    SectionOutOfBounds {\n        name: &'static str,\n        count: u32,\n        offset: u32,\n    },
+    MisalignedOffset {\n        name: &'static str,\n        offset: u32,\n    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,7 +44,7 @@ pub struct DexHeader {
 }
 
 fn u32_at(bytes: &[u8], offset: usize) -> u32 {
-    u32::from_le_bytes(bytes[offset..offset + 4].try_into().expect("fixed DEX header slice"))
+    u32::from_le_bytes(\n        bytes[offset..offset + 4]\n            .try_into()\n            .expect("fixed DEX header slice"),\n    )
 }
 
 fn validate_section(
@@ -60,7 +60,7 @@ fn validate_section(
         } else if offset as u64 <= file_size as u64 {
             Ok(())
         } else {
-            Err(DexParseError::SectionOutOfBounds { name, count, offset })
+            Err(DexParseError::SectionOutOfBounds {\n                name,\n                count,\n                offset,\n            })
         };
     }
     if offset == 0 || offset % 4 != 0 {
@@ -68,7 +68,7 @@ fn validate_section(
     }
     let end = (offset as u64) + (count as u64) * (item_size as u64);
     if end > file_size as u64 {
-        return Err(DexParseError::SectionOutOfBounds { name, count, offset });
+        return Err(DexParseError::SectionOutOfBounds {\n            name,\n            count,\n            offset,\n        });
     }
     Ok(())
 }
@@ -100,7 +100,7 @@ impl DexHeader {
             return Err(DexParseError::BadEndianTag(endian_tag));
         }
         if file_size as usize != bytes.len() || file_size < HEADER_SIZE as u32 {
-            return Err(DexParseError::FileSizeMismatch { declared: file_size, actual: bytes.len() });
+            return Err(DexParseError::FileSizeMismatch {\n                declared: file_size,\n                actual: bytes.len(),\n            });
         }
 
         let header = Self {
@@ -126,18 +126,18 @@ impl DexHeader {
         };
 
         for (name, count, offset, size) in [
-            ("string_ids", header.string_ids_size, header.string_ids_off, 4),
+            (\n                "string_ids",\n                header.string_ids_size,\n                header.string_ids_off,\n                4,\n            ),
             ("type_ids", header.type_ids_size, header.type_ids_off, 4),
             ("proto_ids", header.proto_ids_size, header.proto_ids_off, 12),
             ("field_ids", header.field_ids_size, header.field_ids_off, 8),
-            ("method_ids", header.method_ids_size, header.method_ids_off, 8),
-            ("class_defs", header.class_defs_size, header.class_defs_off, 32),
+            (\n                "method_ids",\n                header.method_ids_size,\n                header.method_ids_off,\n                8,\n            ),
+            (\n                "class_defs",\n                header.class_defs_size,\n                header.class_defs_off,\n                32,\n            ),
         ] {
             validate_section(name, count, offset, size, file_size)?;
         }
 
         let data_end = (header.data_off as u64) + (header.data_size as u64);
-        if header.data_size > 0 && (header.data_off < HEADER_SIZE as u32 || data_end > file_size as u64) {
+        if header.data_size > 0\n            && (header.data_off < HEADER_SIZE as u32 || data_end > file_size as u64)\n        {
             return Err(DexParseError::SectionOutOfBounds {
                 name: "data",
                 count: header.data_size,
@@ -184,7 +184,7 @@ mod tests {
     fn rejects_file_size_mismatch() {
         let mut b = minimal_dex();
         b[32..36].copy_from_slice(&999u32.to_le_bytes());
-        assert!(matches!(DexHeader::parse(&b), Err(DexParseError::FileSizeMismatch { .. })));
+        assert!(matches!(\n            DexHeader::parse(&b),\n            Err(DexParseError::FileSizeMismatch { .. })\n        ));
     }
 
     #[test]
@@ -192,6 +192,6 @@ mod tests {
         let mut b = minimal_dex();
         b[56..60].copy_from_slice(&1u32.to_le_bytes());
         b[60..64].copy_from_slice(&0x1000u32.to_le_bytes());
-        assert!(matches!(DexHeader::parse(&b), Err(DexParseError::SectionOutOfBounds { name: "string_ids", .. })));
+        assert!(matches!(\n            DexHeader::parse(&b),\n            Err(DexParseError::SectionOutOfBounds {\n                name: "string_ids",\n                ..\n            })\n        ));
     }
 }
