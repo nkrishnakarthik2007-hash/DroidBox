@@ -60,6 +60,7 @@ The integrated Windows runtime smoke test also passed in [installer workflow run
 - JNI varargs regression probe
 - Automatic private-file write/read round-trip
 - Automatic SharedPreferences write/read round-trip
+- Programmatic dispatch of the actual button click listener, followed by verification that the incremented count was committed and read back from SharedPreferences
 - WebView local HTML document title and body markers, inspected through JavaScript
 
 ### What this does and does not prove
@@ -68,6 +69,9 @@ The integrated Windows runtime smoke test also passed in [installer workflow run
 - **UI controls present, not automated:** the APK includes a button counter and private-file test button, but CI does not synthesize a mouse/touch tap to prove those controls respond.
 - **Persistence across process restart: NOT TESTED:** SharedPreferences is checked within the current process; the workflow does not close and relaunch the app to verify persistence.
 - **Real-device behavior: NOT TESTED:** the user's Windows 11 laptop, original crash-reproducing APK, actual app compatibility, audio, sustained stability, and RAM/CPU usage still require local testing.
+- **Physical touch input: NOT TESTED:** the new button check calls Android `performClick()` to exercise the listener; it does not simulate a real mouse/touch event.
+- **Process-restart persistence: NOT TESTED:** the count is committed and read back in the same process. A separate process relaunch test is still needed.
+
 - **Historical failure:** an earlier Stubuika attempt produced a black window and font/text-shaping warnings. That older result belongs to a different runtime build and is not the result of the current CI smoke test.
 
 A passing smoke test is evidence for these specific checks only. It is not proof of broad Android compatibility or a verified security sandbox.
