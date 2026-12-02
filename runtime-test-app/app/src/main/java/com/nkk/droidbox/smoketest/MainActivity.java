@@ -38,8 +38,8 @@ public final class MainActivity extends Activity {
         counter.setText("Tap to test input + storage");
         counter.setOnClickListener(v -> {
             clicks++;
-            getPreferences(MODE_PRIVATE).edit().putInt("clicks", clicks).apply();
-            status.setText("Button taps saved: " + clicks + "\nSharedPreferences: PASS");
+            boolean saved = getPreferences(MODE_PRIVATE).edit().putInt("clicks", clicks).commit();
+            status.setText("Button activations saved: " + clicks + "\nSharedPreferences: " + (saved ? "PASS" : "FAIL"));
         });
         Button file = new Button(this);
         file.setText("Test private file access");
@@ -53,6 +53,15 @@ public final class MainActivity extends Activity {
         root.addView(file);
         root.addView(webView);
         setContentView(root);
+        // Exercise the actual button listener in CI without requiring synthetic screen input.
+        // This validates the listener and preference write/read path, not physical touch input.
+        int expectedClicks = clicks + 1;
+        boolean clickDispatched = counter.performClick();
+        int storedClicks = getPreferences(MODE_PRIVATE).getInt("clicks", -1);
+        boolean buttonCallbackPassed = clickDispatched && clicks == expectedClicks && storedClicks == expectedClicks;
+        Log.i("DroidBoxSmokeTest", "Button click listener + preference persistence "
+                + (buttonCallbackPassed ? "PASS" : "FAIL")
+                + " (clicks=" + clicks + ", stored=" + storedClicks + ")");
         Log.d("DroidBoxSmokeTest", "JNI varargs regression probe");
         boolean privateStoragePassed = verifyPrivateStorage();
         boolean preferencesPassed = verifyPreferences();
