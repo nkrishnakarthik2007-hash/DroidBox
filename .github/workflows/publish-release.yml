@@ -113,7 +113,7 @@ jobs:
           Expand-Archive $builtZip -DestinationPath runtime-source -Force
           $exe = Get-ChildItem runtime-source -Recurse -Filter lunaria.exe | Select-Object -First 1
           if (-not $exe) { throw "lunaria.exe missing from the source-built artifact." }
-          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/Lunaria"
+          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/NKKRuntime"
           New-Item -ItemType Directory -Force -Path $runtimeRoot | Out-Null
           Copy-Item (Join-Path $exe.Directory.FullName "*") $runtimeRoot -Recurse -Force
 
@@ -127,7 +127,7 @@ jobs:
 
           # Record the platform resources actually bundled; do not label API 31 as Android 17.
           @{
-            runtimeName = "Lunaria (NKK-maintained build)"
+            runtimeName = "NKK DroidBox Runtime"
             runtimeVersion = "0.1.${{ github.run_number }}"
             runtimeSourceCommit = "1d538e7e0ddab3074131cfbce6f9d0825764316e"
             androidRelease = "Android 12"
@@ -161,7 +161,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/Lunaria" -Recurse -Filter lunaria.exe | Select-Object -First 1
+          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/NKKRuntime" -Recurse -Filter lunaria.exe | Select-Object -First 1
           if (-not $runtime) { throw "Lunaria executable missing before smoke test." }
 
           $smokeRun = $null
@@ -361,11 +361,11 @@ jobs:
             $required = @(
               "lib/app/DroidBox.Windows.exe",
               "lib/app/scripts/apk_inspector.py",
-              "lib/app/runtime/Lunaria/lunaria.exe",
-              "lib/app/runtime/Lunaria/runtime-info.json",
-              "lib/app/runtime/Lunaria/LICENSE",
-              "lib/app/runtime/Lunaria/THIRD-PARTY-NOTICES.txt",
-              "lib/app/runtime/Lunaria/licenses/Lunaria-MPL-2.0.txt"
+              "lib/app/runtime/NKKRuntime/lunaria.exe",
+              "lib/app/runtime/NKKRuntime/runtime-info.json",
+              "lib/app/runtime/NKKRuntime/LICENSE",
+              "lib/app/runtime/NKKRuntime/THIRD-PARTY-NOTICES.txt",
+              "lib/app/runtime/NKKRuntime/licenses/Lunaria-MPL-2.0.txt"
             )
             foreach ($path in $required) {
               if (-not $entries.Contains($path)) { throw "Installer package is missing required file: $path" }
@@ -378,7 +378,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $runtimeRoot = "artifacts/DroidBox-win-x64/runtime/Lunaria"
+          $runtimeRoot = "artifacts/DroidBox-win-x64/runtime/NKKRuntime"
           if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "Runtime executable missing." }
           if (-not (Test-Path (Join-Path $runtimeRoot "runtime-info.json"))) { throw "Runtime platform metadata missing." }
           $runtimeZip = "artifacts/NKKRuntime-win-x64.zip"
