@@ -1049,7 +1049,9 @@ public partial class MainWindow : Window
             var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "NKKRuntime");
             if (string.IsNullOrWhiteSpace(_runtimePath) && Directory.Exists(bundledRoot))
             {
-                _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+                // The package folder carries NKK branding; the executable keeps its
+                // upstream filename so the existing runtime and update pipeline remain compatible.
+                _runtimePath = Directory.EnumerateFiles(bundledRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
                 _runtimeManaged = !string.IsNullOrWhiteSpace(_runtimePath);
             }
             // Backward-compatible fallback for older preview builds.
