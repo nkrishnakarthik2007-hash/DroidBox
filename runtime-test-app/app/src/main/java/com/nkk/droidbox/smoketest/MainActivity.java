@@ -122,19 +122,26 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 try {
-                    int streamId = soundPool.play(sampleId, 1.0f, 1.0f, 1, 0, 1.0f);
-                    if (streamId <= 0) throw new IllegalStateException("play returned stream ID " + streamId);
-                    soundPool.pause(streamId);
-                    soundPool.autoResume();
-                    soundPool.resume(streamId);
+                    int streamId = soundPool.play(sampleId, 1.0f, 1.0f, 1, 1, 1.0f);
+                    if (streamId <= 0) throw new IllegalStateException("first play returned stream ID " + streamId);
+                    int secondStreamId = soundPool.play(sampleId, 0.5f, 0.5f, 0, 0, 0.8f);
+                    if (secondStreamId <= 0 || secondStreamId == streamId) {
+                        throw new IllegalStateException("second play did not return an independent stream ID: " + secondStreamId);
+                    }
+                    soundPool.setPriority(streamId, 2);
+                    soundPool.setLoop(streamId, 1);
                     soundPool.setVolume(streamId, 0.6f, 0.6f);
                     soundPool.setRate(streamId, 1.0f);
+                    soundPool.pause(streamId);
+                    soundPool.autoPause();
+                    soundPool.autoResume();
+                    soundPool.resume(streamId);
+                    soundPool.stop(secondStreamId);
                     soundPool.stop(streamId);
                     boolean unloaded = soundPool.unload(sampleId);
                     soundPool.release();
-                    Log.i(tag, "SoundPool constructor/load/callback/play/pause/resume/volume/rate/stop/unload/release "
-                            + (unloaded ? "PASS" : "FAIL (unload returned false)"));
-                } catch (Throwable error) {
+                    Log.i(tag, "SoundPool constructor/load/callback/two-stream-play/priority/loop/pause/resume/volume/rate/stop/unload/release "
+                            + (unloaded ? "PASS" : "FAIL (unload returned false)"));                } catch (Throwable error) {
                     Log.e(tag, "SoundPool playback API FAIL", error);
                     try { soundPool.release(); } catch (Throwable ignored) { }
                 }
