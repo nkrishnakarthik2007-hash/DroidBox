@@ -248,6 +248,7 @@ jobs:
             "[java D/DroidBoxSmokeTest] JNI varargs regression probe",
             "[java D/DroidBoxSmokeTest] Private storage round-trip PASS",
             "[java D/DroidBoxSmokeTest] SharedPreferences round-trip PASS",
+            "[java I/DroidBoxSmokeTest] Button click listener + preference persistence PASS",
             "[java I/DroidBoxSmokeTest] WebView local HTML render PASS"
           )
           foreach ($signal in $requiredSignals) {
