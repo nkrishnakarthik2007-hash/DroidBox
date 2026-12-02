@@ -1,0 +1,12 @@
+[package]
+name = "nkk-runtime-manager"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "NKK-owned manager for Android SDK emulator instances"
+
+[[bin]]
+name = "nkk-runtime"
+path = "src/main.rs"
+
+[dependencies]
