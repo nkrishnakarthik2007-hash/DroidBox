@@ -1046,7 +1046,7 @@ public partial class MainWindow : Window
                 _runtimePath = managedRuntime;
                 _runtimeManaged = true;
             }
-            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
+            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "NKKRuntime");
             if (string.IsNullOrWhiteSpace(_runtimePath) && Directory.Exists(bundledRoot))
             {
                 _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
