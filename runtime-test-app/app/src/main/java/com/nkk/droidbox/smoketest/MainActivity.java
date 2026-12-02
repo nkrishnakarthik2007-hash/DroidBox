@@ -109,28 +109,38 @@ public final class MainActivity extends Activity {
             WebView webView = new WebView(this);
             webView.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(WebView view, String url) {
-                    String pageTitle = view.getTitle();
-                    // Lunaria currently does not implement WebView.getProgress(); the document title is the render marker.
-                    boolean loaded = WEBVIEW_TITLE.equals(pageTitle);
-                    Log.i("DroidBoxSmokeTest", "WebView local page finished: " + url
-                            + ", title=" + pageTitle + ", progress=" + view.getProgress());
-                    if (loaded) {
-                        Log.i("DroidBoxSmokeTest", "WebView local HTML render PASS");
-                        status.setText("Android WebView local HTML: PASS");
-                    } else {
-                        Log.e("DroidBoxSmokeTest", "WebView local HTML render FAIL: expected title marker");
-                        status.setText("Android WebView local HTML: FAIL");
+                    // Chromium first finishes its initial about:blank target. Ignore that
+                    // event and inspect the actual document after the requested page loads.
+                    if ("about:blank".equals(url)) {
+                        Log.i("DroidBoxSmokeTest", "Ignoring initial WebView about:blank page");
+                        return;
                     }
+                    Log.i("DroidBoxSmokeTest", "WebView page finished: " + url
+                            + ", reported URL=" + view.getUrl());
+                    view.evaluateJavascript(
+                            "(document.title || '') + '|' + (document.body ? document.body.innerText : '')",
+                            value -> {
+                                boolean loaded = value != null
+                                        && value.contains(WEBVIEW_TITLE)
+                                        && value.contains("NKK_DROIDBOX_WEBVIEW_BODY_OK");
+                                if (loaded) {
+                                    Log.i("DroidBoxSmokeTest", "WebView local HTML render PASS");
+                                    status.setText("Android WebView local HTML: PASS");
+                                } else {
+                                    Log.e("DroidBoxSmokeTest", "WebView local HTML render FAIL: document content marker missing; JS result=" + value);
+                                    status.setText("Android WebView local HTML: FAIL");
+                                }
+                            });
                 }
             });
             root.addView(webView, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, 320));
-            webView.loadDataWithBaseURL("https://droidbox.local/",
+            webView.loadData(
                     "<!doctype html><html><head><title>" + WEBVIEW_TITLE
                     + "</title><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
                     + "<body style='font:18px sans-serif;padding:16px'><h2>DroidBox WebView Test</h2>"
                     + "<p id='result'>NKK_DROIDBOX_WEBVIEW_BODY_OK</p></body></html>",
-                    "text/html", "UTF-8", null);
+                    "text/html", "UTF-8");
             Log.i("DroidBoxSmokeTest", "WebView instance created; local HTML submitted automatically");
         } catch (Throwable error) {
             Log.e("DroidBoxSmokeTest", "WebView local page test failed", error);
