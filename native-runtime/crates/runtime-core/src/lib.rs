@@ -3,6 +3,7 @@
 
 pub mod apk;
 pub mod dex;
+pub mod manifest;
 
 use std::fmt;
 
