@@ -165,18 +165,29 @@ fn main() -> ExitCode {
             }
         }
         "launch" if rest.len() == 2 || rest.len() == 3 => {
-            let component = if rest.len() == 3 {
-                format!("{}/{}", rest[1], rest[2])
+            let args = if rest.len() == 3 {
+                vec![
+                    "-s".to_string(),
+                    rest[0].clone(),
+                    "shell".to_string(),
+                    "am".to_string(),
+                    "start".to_string(),
+                    "-n".to_string(),
+                    format!("{}/{}", rest[1], rest[2]),
+                ]
             } else {
-                rest[1].clone()
+                vec![
+                    "-s".to_string(),
+                    rest[0].clone(),
+                    "shell".to_string(),
+                    "monkey".to_string(),
+                    "-p".to_string(),
+                    rest[1].clone(),
+                    "-c".to_string(),
+                    "android.intent.category.LAUNCHER".to_string(),
+                    "1".to_string(),
+                ]
             };
-            let args = vec![
-                "-s".to_string(), rest[0].clone(), "shell".to_string(),
-                "monkey".to_string(), "-p".to_string(), rest[1].clone(),
-                "-c".to_string(), "android.intent.category.LAUNCHER".to_string(),
-                "1".to_string(),
-            ];
-            let _ = component;
             match SdkTools::run(&tools.adb, &args) {
                 Ok(code) => code,
                 Err(error) => {
