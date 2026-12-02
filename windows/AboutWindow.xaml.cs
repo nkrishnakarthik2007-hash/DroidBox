@@ -30,9 +30,9 @@ public partial class AboutWindow : Window
         try
         {
             var v = FileVersionInfo.GetVersionInfo(path);
-            return $"{Path.GetFileName(path)} · {(!string.IsNullOrWhiteSpace(v.FileVersion) ? v.FileVersion : "version not set")}";
+            return $"NKK DroidBox Runtime · {(!string.IsNullOrWhiteSpace(v.FileVersion) ? v.FileVersion : "version not set")}";
         }
-        catch { return Path.GetFileName(path) + " · version unavailable"; }
+        catch { return "NKK DroidBox Runtime · version unavailable"; }
     }
     private static string GetAndroidPlatform(string? path)
     {
