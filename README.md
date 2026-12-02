@@ -3,7 +3,7 @@
 **Android apps. Windows freedom.**  
 An NKK-led open-source project exploring Android APK compatibility on Windows without booting a complete Android desktop.
 
-DroidBox is a native Windows 11 launcher with a local Android-package library and an experimental Windows runtime integration. APK inspection and package management are separate from Android execution.
+DroidBox is a native Windows 11 launcher with a local Android-package library and an experimental Windows runtime integration. APK inspection and package management are separate from Android execution. The product does not require a full Android desktop; see the [approved runtime direction](docs/PRODUCT_RUNTIME_DIRECTION.md) for the architecture and performance rules.
 
 ## Product experience
 
