@@ -4,6 +4,20 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ## [Unreleased]
 
+### Added
+- Updated project status documentation for PR #17: the Windows CI runtime smoke test passed the Android Activity, storage, SharedPreferences and WebView local-HTML checks; installer packaging and package-content verification also passed. The installer and separate runtime ZIP are preview artifacts only, not a published stable release.
+
+
+### Added
+- Added a first NKK Runtime update client separate from the DroidBox launcher updater. It checks stable GitHub Releases at startup and every six hours, downloads a versioned Windows x64 runtime package, verifies its SHA-256 checksum and metadata, and installs it side-by-side under the user's LocalAppData folder.
+- Added a separate NKK Runtime ZIP and SHA-256 checksum asset to the release packaging workflow.
+- Added Android platform metadata to the runtime package and displayed the actual bundled Android platform/API level in the About window.
+
+### Runtime
+- Current packaged framework resources remain Android 12 / API 31; Android 17 / API 37 is a development target, not current compatibility. The runtime update mechanism is an early prototype and has not yet passed end-to-end update/rollback tests.
+- The initial checksum file is hosted alongside the runtime archive in the same GitHub Release; a separately signed release manifest is still required before production-secure updates.
+
+
 ### Changed
 - Replaced the old modal “You're using the latest DroidBox version” update message with a non-blocking dashboard status showing the installed version and latest check result.
 - Kept update-check failures and portable-install guidance in the dashboard instead of interrupting the user with legacy pop-up dialogs.

@@ -113,7 +113,7 @@ jobs:
           Expand-Archive $builtZip -DestinationPath runtime-source -Force
           $exe = Get-ChildItem runtime-source -Recurse -Filter lunaria.exe | Select-Object -First 1
           if (-not $exe) { throw "lunaria.exe missing from the source-built artifact." }
-          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/Lunaria"
+          $runtimeRoot = Join-Path (Resolve-Path "artifacts/DroidBox-win-x64").Path "runtime/NKKRuntime"
           New-Item -ItemType Directory -Force -Path $runtimeRoot | Out-Null
           Copy-Item (Join-Path $exe.Directory.FullName "*") $runtimeRoot -Recurse -Force
 
@@ -124,6 +124,18 @@ jobs:
           $frameworkRoot = Join-Path $runtimeRoot "runtime/framework-res"
           python scripts/install_framework_resources.py $frameworkZip $frameworkRoot
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $frameworkRoot "resources.arsc"))) { throw "Android framework resources were not installed." }
+
+          # Record the platform resources actually bundled; do not label API 31 as Android 17.
+          @{
+            runtimeName = "NKK DroidBox Runtime"
+            runtimeVersion = "0.1.${{ github.run_number }}"
+            runtimeSourceCommit = "1d538e7e0ddab3074131cfbce6f9d0825764316e"
+            androidRelease = "Android 12"
+            androidApiLevel = 31
+            frameworkResourceSource = "Google Android SDK Platform 31"
+            supportStatus = "experimental framework resources; not full Android 12 compatibility"
+            nextPlatformTarget = "Android 17 (API 37)"
+          } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $runtimeRoot "runtime-info.json") -Encoding UTF8
 
           $licenses = Join-Path $runtimeRoot "licenses"
           New-Item -ItemType Directory -Force -Path $licenses | Out-Null
@@ -145,10 +157,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LUNARIA_WEB_TRACE: "1"
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/Lunaria" -Recurse -Filter lunaria.exe | Select-Object -First 1
+          $runtime = Get-ChildItem "artifacts/DroidBox-win-x64/runtime/NKKRuntime" -Recurse -Filter lunaria.exe | Select-Object -First 1
           if (-not $runtime) { throw "Lunaria executable missing before smoke test." }
 
           $smokeRun = $null
@@ -186,6 +199,24 @@ jobs:
           $env:LUNARIA_DUMP_DIR = $frames
           $env:LUNARIA_DUMP_FRAME = "0,60,120"
           $env:LUNARIA_COMP_SHOT_S = "0.000000001"
+
+          # The launcher normally discovers Edge/Chrome before starting Lunaria.
+          # This CI smoke test starts lunaria.exe directly, so provide the same host explicitly.
+          $pf86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $pf = $env:ProgramFiles
+          $local = $env:LOCALAPPDATA
+          $browserCandidates = @()
+          if ($pf86) { $browserCandidates += (Join-Path $pf86 'Microsoft\Edge\Application\msedge.exe') }
+          if ($pf) { $browserCandidates += (Join-Path $pf 'Microsoft\Edge\Application\msedge.exe') }
+          if ($local) { $browserCandidates += (Join-Path $local 'Microsoft\Edge\Application\msedge.exe') }
+          if ($pf86) { $browserCandidates += (Join-Path $pf86 'Google\Chrome\Application\chrome.exe') }
+          if ($pf) { $browserCandidates += (Join-Path $pf 'Google\Chrome\Application\chrome.exe') }
+          if ($local) { $browserCandidates += (Join-Path $local 'Google\Chrome\Application\chrome.exe') }
+          $browser = $browserCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $browser) { throw "No Edge or Chrome browser found for the Android WebView smoke test." }
+          $env:LUNARIA_WEB_ENGINE = "chrome"
+          $env:LUNARIA_WEB_BROWSER = $browser
+          Write-Host "Using Chromium WebView host: $browser"
           $psi = [System.Diagnostics.ProcessStartInfo]::new()
           $psi.FileName = $runtime.FullName
           $psi.WorkingDirectory = $runtime.Directory.FullName
@@ -200,8 +231,8 @@ jobs:
           $stdoutTask = $process.StandardOutput.ReadToEndAsync()
           $stderrTask = $process.StandardError.ReadToEndAsync()
           Start-Sleep -Seconds 2
-          if (-not $process.WaitForExit(6000)) {
-            "Runtime remained active for 8 seconds; stopping the smoke-test process." | Set-Content smoke-test-result.txt
+          if (-not $process.WaitForExit(18000)) {
+            "Runtime remained active for 20 seconds; stopping the smoke-test process." | Set-Content smoke-test-result.txt
             $process.Kill($true)
             $process.WaitForExit()
           } else {
@@ -209,12 +240,41 @@ jobs:
           }
           $stdoutTask.GetAwaiter().GetResult() | Set-Content smoke-stdout.log
           $stderrTask.GetAwaiter().GetResult() | Set-Content smoke-stderr.log
+
+          # Relaunch the same APK with the same data root. The APK exits itself
+          # after its first launch so this second invocation is a new runtime process.
+          $secondPsi = [System.Diagnostics.ProcessStartInfo]::new()
+          $secondPsi.FileName = $runtime.FullName
+          $secondPsi.WorkingDirectory = $runtime.Directory.FullName
+          $secondPsi.UseShellExecute = $false
+          $secondPsi.CreateNoWindow = $true
+          $secondPsi.RedirectStandardOutput = $true
+          $secondPsi.RedirectStandardError = $true
+          $secondPsi.ArgumentList.Add("--data-root")
+          $secondPsi.ArgumentList.Add($dataRoot)
+          $secondPsi.ArgumentList.Add($apk.FullName)
+          $secondProcess = [System.Diagnostics.Process]::Start($secondPsi)
+          $secondStdoutTask = $secondProcess.StandardOutput.ReadToEndAsync()
+          $secondStderrTask = $secondProcess.StandardError.ReadToEndAsync()
+          if (-not $secondProcess.WaitForExit(18000)) {
+            $secondProcess.Kill($true)
+            $secondProcess.WaitForExit()
+            "Second runtime process exceeded its 18-second smoke-test window." | Add-Content smoke-test-result.txt
+          }
+          $secondStdoutTask.GetAwaiter().GetResult() | Set-Content smoke-second-stdout.log
+          $secondStderrTask.GetAwaiter().GetResult() | Set-Content smoke-second-stderr.log
+          Get-Content smoke-second-stderr.log | Add-Content smoke-stderr.log
           $runtimeLog = Get-Content smoke-stderr.log -Raw
           $requiredSignals = @(
             "init_host_egl: EGL 1.5 ready",
             "MainActivity.onResume()V",
             "[overlay] parsed guest document",
-            "[java D/DroidBoxSmokeTest] JNI varargs regression probe"
+            "[java D/DroidBoxSmokeTest] JNI varargs regression probe",
+            "[java D/DroidBoxSmokeTest] Private storage round-trip PASS",
+            "[java D/DroidBoxSmokeTest] SharedPreferences round-trip PASS",
+            "[java I/DroidBoxSmokeTest] Button click listener + preference persistence PASS",
+            "[java I/DroidBoxSmokeTest] Two-process SharedPreferences persistence PASS",
+            "[java I/DroidBoxSmokeTest] WebView local HTML render PASS"
           )
           foreach ($signal in $requiredSignals) {
             if (-not $runtimeLog.Contains($signal)) { throw "Lunaria smoke test did not reach required startup stage: $signal" }
@@ -263,6 +323,8 @@ jobs:
             smoke-test-result.txt
             smoke-stdout.log
             smoke-stderr.log
+            smoke-second-stdout.log
+            smoke-second-stderr.log
             smoke-frames/
           if-no-files-found: ignore
           retention-days: 14
@@ -285,11 +347,55 @@ jobs:
           if (-not (Test-Path "artifacts/velopack/releases.win.json")) { throw "Velopack release feed was not generated." }
           if (-not (Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe")) { throw "Velopack installer was not generated." }
 
+      - name: Verify packaged application contains the runtime and required notices
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $package = Get-ChildItem "artifacts/velopack" -Filter "*-full.nupkg" | Select-Object -First 1
+          if (-not $package) { throw "Velopack full package was not generated." }
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            $entries = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+            foreach ($entry in $archive.Entries) { [void]$entries.Add($entry.FullName) }
+            $required = @(
+              "lib/app/DroidBox.Windows.exe",
+              "lib/app/scripts/apk_inspector.py",
+              "lib/app/runtime/NKKRuntime/lunaria.exe",
+              "lib/app/runtime/NKKRuntime/runtime-info.json",
+              "lib/app/runtime/NKKRuntime/LICENSE",
+              "lib/app/runtime/NKKRuntime/THIRD-PARTY-NOTICES.txt",
+              "lib/app/runtime/NKKRuntime/licenses/Lunaria-MPL-2.0.txt"
+            )
+            foreach ($path in $required) {
+              if (-not $entries.Contains($path)) { throw "Installer package is missing required file: $path" }
+            }
+            "PASS: full installer package contains DroidBox, APK inspector, source-built Android runtime and required licence notices."
+          }
+          finally { $archive.Dispose() }
+
+      - name: Create separate NKK Runtime update package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $runtimeRoot = "artifacts/DroidBox-win-x64/runtime/NKKRuntime"
+          if (-not (Test-Path (Join-Path $runtimeRoot "lunaria.exe"))) { throw "Runtime executable missing." }
+          if (-not (Test-Path (Join-Path $runtimeRoot "runtime-info.json"))) { throw "Runtime platform metadata missing." }
+          $runtimeZip = "artifacts/NKKRuntime-win-x64.zip"
+          Compress-Archive -Path (Join-Path $runtimeRoot "*") -DestinationPath $runtimeZip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash $runtimeZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NKKRuntime-win-x64.zip" | Set-Content "artifacts/NKKRuntime-win-x64.sha256" -Encoding ascii
+          if ((Get-Item $runtimeZip).Length -lt 10000000) { throw "NKK Runtime update archive is unexpectedly small." }
+          "Created NKK Runtime update package. SHA-256: $hash"
+
       - name: Upload installer preview artifact
         uses: actions/upload-artifact@v4
         with:
           name: DroidBox-Velopack-Installer
-          path: artifacts/velopack/*
+          path: |
+            artifacts/velopack/*
+            artifacts/NKKRuntime-win-x64.zip
+            artifacts/NKKRuntime-win-x64.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -302,6 +408,6 @@ jobs:
           $ErrorActionPreference = "Stop"
           $version = "0.1.${{ github.run_number }}"
           $tag = "v$version"
-          $assets = @(Get-ChildItem "artifacts/velopack" -File | ForEach-Object { $_.FullName })
+          $assets = @((Get-ChildItem "artifacts/velopack" -File | ForEach-Object { $_.FullName }) + @("artifacts/NKKRuntime-win-x64.zip", "artifacts/NKKRuntime-win-x64.sha256"))
           if ($assets.Count -eq 0) { throw "No Velopack release assets found." }
           gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "DroidBox $version" --notes "Automated DroidBox Windows release from commit $env:GITHUB_SHA. Install with the Setup.exe file. Installed copies can check this public GitHub Releases feed for updates." --latest

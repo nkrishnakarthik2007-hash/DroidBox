@@ -28,6 +28,10 @@ public partial class MainWindow : Window
     private Process? _activeRuntimeProcess;
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
+    private bool _runtimeUpdateCheckRunning;
+    private bool _runtimeManaged;
+    private DispatcherTimer? _runtimeUpdateTimer;
+    private readonly RuntimeUpdateService _runtimeUpdateService = new();
     private bool _isFullscreen;
     private WindowState _windowedState = WindowState.Maximized;
     private Rect _windowedBounds;
@@ -144,6 +148,57 @@ public partial class MainWindow : Window
         }
     }
 
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_activeRuntimeProcess is { HasExited: false } process)
+        {
+            var choice = MessageBox.Show(
+                "An Android app is still running. Stop its runtime and close NKK DroidBox?",
+                "Android app is running",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (choice != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            try
+            {
+                // Prevent the Exited callback from updating a window that is closing.
+                _activeRuntimeProcess = null;
+                process.Kill(entireProcessTree: true);
+                if (!process.WaitForExit(5000))
+                {
+                    _activeRuntimeProcess = process;
+                    e.Cancel = true;
+                    MessageBox.Show(
+                        "The Android runtime did not stop within five seconds. DroidBox will stay open so you can try Stop again.",
+                        "Runtime is still stopping",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+                AppLog.Info("Stopped the active Android runtime because the user closed DroidBox.");
+                process.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _activeRuntimeProcess = process;
+                e.Cancel = true;
+                AppLog.Error("Could not stop the Android runtime while closing DroidBox.", ex);
+                MessageBox.Show(
+                    "DroidBox could not stop the Android runtime. The window will remain open.\n\n" + ex.Message,
+                    "Could not stop runtime",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+        }
+
+        base.OnClosing(e);
+    }
+
     private static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "settings.json");
     public MainWindow()
     {
@@ -161,11 +216,21 @@ public partial class MainWindow : Window
         LoadRuntimeSettings();
         RefreshOverviewCards();
         AppLog.Info("Launcher constructor completed.");
-        Loaded += async (_, _) => await CheckForUpdatesAsync();
+        Loaded += async (_, _) =>
+        {
+            await CheckForUpdatesAsync();
+            await CheckForRuntimeUpdatesAsync();
+            _runtimeUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _runtimeUpdateTimer.Tick += async (_, _) => await CheckForRuntimeUpdatesAsync();
+            _runtimeUpdateTimer.Start();
+        };
     }
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
-        => await CheckForUpdatesAsync();
+    {
+        await CheckForUpdatesAsync();
+        await CheckForRuntimeUpdatesAsync();
+    }
 
     private async Task CheckForUpdatesAsync()
     {
@@ -231,6 +296,41 @@ public partial class MainWindow : Window
             _updateCheckRunning = false;
         }
     }
+    private async Task CheckForRuntimeUpdatesAsync()
+    {
+        if (_runtimeUpdateCheckRunning || !_runtimeManaged) return;
+        _runtimeUpdateCheckRunning = true;
+        try
+        {
+            UpdateStatusText.Text = "Checking for NKK Runtime updates…";
+            var progress = new Progress<string>(message => UpdateStatusText.Text = message);
+            var updatedPath = await _runtimeUpdateService.CheckAndInstallLatestAsync(
+                _runtimePath, progress, CancellationToken.None);
+            if (!string.IsNullOrWhiteSpace(updatedPath))
+            {
+                _runtimePath = updatedPath;
+                UpdateRunButton();
+                RefreshOverviewCards();
+                RuntimePathText.Text = GetRuntimeDisplayName(updatedPath);
+                UpdateStatusText.Text = "NKK Runtime updated safely. New version will be used for the next Android app launch.";
+                AppLog.Info("NKK Runtime update installed side-by-side. Existing app data was preserved.");
+            }
+            else
+            {
+                UpdateStatusText.Text = "DroidBox and NKK Runtime update checks completed.";
+            }
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = "NKK Runtime update check unavailable. Your installed runtime and app data are unchanged.";
+            AppLog.Warning("NKK Runtime update check failed: " + ex.Message);
+        }
+        finally
+        {
+            _runtimeUpdateCheckRunning = false;
+        }
+    }
+
     private void SelectButton_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Title = "Select Android APK", Filter = "Android packages (*.apk;*.xapk;*.apkm;*.apks;*.aab)|*.apk;*.xapk;*.apkm;*.apks;*.aab|APK files (*.apk)|*.apk|Android bundles (*.xapk;*.apkm;*.apks;*.aab)|*.xapk;*.apkm;*.apks;*.aab|All files (*.*)|*.*", CheckFileExists = true };
@@ -592,11 +692,55 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = "Select Android runtime component", Filter = "Runtime executable (*.exe)|*.exe", CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         _runtimePath = dialog.FileName;
-        var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
-        RuntimePathText.Text = string.IsNullOrWhiteSpace(version) ? Path.GetFileName(_runtimePath) : $"{Path.GetFileName(_runtimePath)} • {version}";
+        _runtimeManaged = false;
+        RuntimePathText.Text = GetRuntimeDisplayName(_runtimePath);
         UpdateRunButton();
         SaveRuntimeSettings();
     }
+    private void ManageGoogleServicesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
+        {
+            UpdateStatusText.Text = "The Android runtime is not available. Repair or update DroidBox first.";
+            return;
+        }
+        try
+        {
+            var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+            var legacyDataRoot = Path.Combine(userDataRoot, "LunariaData");
+            var dataRoot = Directory.Exists(legacyDataRoot)
+                ? legacyDataRoot
+                : Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var legacyConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            var runtimeConfig = File.Exists(legacyConfig)
+                ? legacyConfig
+                : Path.Combine(userDataRoot, "droidbox-runtime.conf");
+            Directory.CreateDirectory(userDataRoot);
+            Directory.CreateDirectory(dataRoot);
+            if (!File.Exists(runtimeConfig))
+                File.WriteAllText(runtimeConfig, "# NKK DroidBox runtime settings\n");
+
+            var psi = new ProcessStartInfo(_runtimePath)
+            {
+                WorkingDirectory = Path.GetDirectoryName(_runtimePath) ?? AppContext.BaseDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = false
+            };
+            psi.ArgumentList.Add("--config");
+            psi.ArgumentList.Add(runtimeConfig);
+            psi.ArgumentList.Add("--google-services");
+            psi.ArgumentList.Add("--data-root");
+            psi.ArgumentList.Add(dataRoot);
+            Process.Start(psi);
+            UpdateStatusText.Text = "Google services manager opened. Use genuine Google-signed packages, then restart the Android app.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Could not open the Google services manager.", ex);
+            UpdateStatusText.Text = "Could not open Google services manager: " + ex.Message;
+        }
+    }
+
     private async void CheckRuntimeButton_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
@@ -689,9 +833,18 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(logDirectory);
             var logPath = Path.Combine(logDirectory, $"runtime-{DateTime.Now:yyyyMMdd-HHmmss}.log");
             var logLock = new object();
+            var missingGoogleServices = 0;
+            var invalidGoogleSignature = 0;
             void WriteRuntimeLog(string source, string? line)
             {
                 if (line is null) return;
+                // Keep lightweight compatibility signals so the exit message can explain known missing services.
+                if (line.Contains("com.android.vending", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("com.google.android.gms", StringComparison.OrdinalIgnoreCase))
+                    System.Threading.Interlocked.Exchange(ref missingGoogleServices, 1);
+                if (line.Contains("signature is invalid", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("GoogleSignatureVerifier", StringComparison.OrdinalIgnoreCase))
+                    System.Threading.Interlocked.Exchange(ref invalidGoogleSignature, 1);
                 try
                 {
                     // Keep diagnostic logs bounded even if a runtime emits an unusually large line.
@@ -708,6 +861,55 @@ public partial class MainWindow : Window
                 }
                 catch { /* Logging must never prevent the runtime from running. */ }
             }
+            // Ask Windows Error Reporting for small per-user dumps of this runtime only.
+            // These contain crash stacks and module state, not a full-memory dump.
+            try
+            {
+                var crashDumpDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "CrashDumps");
+                Directory.CreateDirectory(crashDumpDirectory);
+                using var dumpKey = Registry.CurrentUser.CreateSubKey(
+                    @"Software\Microsoft\Windows\Windows Error Reporting\LocalDumps\" + Path.GetFileName(_runtimePath),
+                    writable: true);
+                if (dumpKey is not null)
+                {
+                    dumpKey.SetValue("DumpFolder", crashDumpDirectory, RegistryValueKind.ExpandString);
+                    dumpKey.SetValue("DumpType", 1, RegistryValueKind.DWord);
+                    dumpKey.SetValue("DumpCount", 3, RegistryValueKind.DWord);
+                    WriteRuntimeLog("droidbox", $"Windows crash-dump capture enabled for {Path.GetFileName(_runtimePath)} at {crashDumpDirectory}.");
+                }
+            }
+            catch (Exception dumpException)
+            {
+                WriteRuntimeLog("droidbox", "Windows crash-dump capture could not be configured: " + dumpException.Message);
+            }
+
+            // Capacitor apps depend on Android WebView. On Windows, the runtime
+            // hosts WebView through a Chromium-family browser using the DevTools pipe.
+            // Prefer an installed Edge/Chrome binary when the user has not overridden it.
+            psi.Environment.TryGetValue("LUNARIA_WEB_ENGINE", out var environmentWebEngine);
+            psi.Environment.TryGetValue("LUNARIA_WEB_BROWSER", out var environmentWebBrowser);
+            var configuredWebEngine = environmentWebEngine
+                ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_ENGINE");
+            var configuredWebBrowser = environmentWebBrowser
+                ?? ReadRuntimeConfigValue(runtimeConfig, "LUNARIA_WEB_BROWSER");
+            if (string.IsNullOrWhiteSpace(configuredWebBrowser)
+                && (string.IsNullOrWhiteSpace(configuredWebEngine)
+                    || configuredWebEngine.Equals("auto", StringComparison.OrdinalIgnoreCase)
+                    || configuredWebEngine.Equals("chrome", StringComparison.OrdinalIgnoreCase)))
+            {
+                var webBrowser = FindChromiumBrowser();
+                if (!string.IsNullOrWhiteSpace(webBrowser))
+                {
+                    psi.Environment["LUNARIA_WEB_ENGINE"] = "chrome";
+                    psi.Environment["LUNARIA_WEB_BROWSER"] = webBrowser;
+                    WriteRuntimeLog("droidbox", $"Using installed Chromium WebView host: {Path.GetFileName(webBrowser)}");
+                }
+                else
+                {
+                    WriteRuntimeLog("droidbox", "No Chrome/Chromium-family browser was found. Android apps that use WebView may show a blank or stuck screen.");
+                }
+            }
+
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
             process.OutputDataReceived += (_, args) => WriteRuntimeLog("stdout", args.Data);
             process.ErrorDataReceived += (_, args) => WriteRuntimeLog("stderr", args.Data);
@@ -719,12 +921,23 @@ public partial class MainWindow : Window
                 _activeRuntimeProcess = null;
                 StopRuntimeButton.IsEnabled = false;
                 UpdateRunButton();
-                InspectStatus.Text = exitCode == 0 ? $"Runtime process ended normally, but this does not confirm that the Android app rendered. Open readable diagnostics. Log: {logPath}" : $"Runtime failed (exit code {exitCode}). Open diagnostics for the cause. Log: {logPath}";
+                var googleServicesMissing = System.Threading.Volatile.Read(ref missingGoogleServices) == 1;
+                var isAccessViolation = exitCode == unchecked((int)0xC0000005);
+                var failureSummary = isAccessViolation
+                    ? "The Android runtime hit a native memory-access crash (0xC0000005). Windows stopped the runtime after it reached the app's native/graphics execution stage."
+                    : $"The Android runtime stopped with exit code {exitCode} (0x{unchecked((uint)exitCode):X8}).";
+                if (googleServicesMissing)
+                    failureSummary += " The log also shows Google Play services / Play Store binding requests that this runtime could not satisfy; this may affect apps that depend on Google services, but the log does not prove it caused the native crash.";
+                if (System.Threading.Volatile.Read(ref invalidGoogleSignature) == 1)
+                    failureSummary += " The installed Google Play services package also failed Google's signature check. Repacked or unofficial GMS APKs are not valid substitutes; this is a separate compatibility issue from the native crash.";
+                InspectStatus.Text = exitCode == 0
+                    ? $"Runtime process ended normally, but app rendering is not confirmed. Log: {logPath}"
+                    : $"{failureSummary} Log: {logPath}";
                 if (exitCode != 0)
                 {
                     var answer = MessageBox.Show(
-                        $"The Android runtime stopped with exit code {exitCode}. DroidBox saved the diagnostic log here:\n{logPath}\n\nOpen Diagnostics now?",
-                        "DroidBox runtime stopped", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                        $"{failureSummary}\n\nDroidBox saved the diagnostic log here:\n{logPath}\n\nOpen Diagnostics now?",
+                        "NKK DroidBox · Runtime stopped", MessageBoxButton.YesNo, MessageBoxImage.Warning);
                     if (answer == MessageBoxResult.Yes) OpenRuntimeLogsButton_Click(this, new RoutedEventArgs());
                 }
                 process.Dispose();
@@ -792,21 +1005,115 @@ public partial class MainWindow : Window
             && File.Exists(_runtimePath)
             && !(_activeRuntimeProcess is { HasExited: false });
     }
+    private static string GetRuntimeDisplayName(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return "NKK DroidBox Runtime · not detected";
+        try
+        {
+            var version = FileVersionInfo.GetVersionInfo(path).FileVersion;
+            return string.IsNullOrWhiteSpace(version)
+                ? "NKK DroidBox Runtime · experimental"
+                : $"NKK DroidBox Runtime · {version}";
+        }
+        catch
+        {
+            return "NKK DroidBox Runtime · version unavailable";
+        }
+    }
+
+    private static string? ReadRuntimeConfigValue(string configPath, string key)
+    {
+        try
+        {
+            if (!File.Exists(configPath)) return null;
+            foreach (var rawLine in File.ReadLines(configPath))
+            {
+                var line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+                var separator = line.IndexOf('=');
+                if (separator <= 0 || !line[..separator].Trim().Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+                return line[(separator + 1)..].Trim().Trim('"');
+            }
+        }
+        catch { /* A bad config must not block APK startup. */ }
+        return null;
+    }
+
+    private static string? FindChromiumBrowser()
+    {
+        var roots = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+        }.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase);
+
+        var relativePaths = new[]
+        {
+            Path.Combine("Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine("Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine("Chromium", "Application", "chrome.exe"),
+            Path.Combine("Chromium", "chrome.exe")
+        };
+
+        foreach (var root in roots)
+        {
+            foreach (var relativePath in relativePaths)
+            {
+                var candidate = Path.Combine(root, relativePath);
+                if (File.Exists(candidate)) return candidate;
+            }
+        }
+
+        // Also check App Paths registrations for non-standard install locations.
+        foreach (var executable in new[] { "msedge.exe", "chrome.exe", "chromium.exe" })
+        {
+            foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+            {
+                try
+                {
+                    using var key = hive.OpenSubKey(
+                        @"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + executable);
+                    var registeredPath = key?.GetValue(null) as string;
+                    if (!string.IsNullOrWhiteSpace(registeredPath) && File.Exists(registeredPath))
+                        return registeredPath;
+                }
+                catch { /* Continue with the next registered browser. */ }
+            }
+        }
+        return null;
+    }
+
     private void LoadRuntimeSettings()
     {
         try
         {
             // Prefer the runtime shipped with this app version. This also migrates
             // installations that previously saved a path to an older Stubuika build.
-            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
-            if (Directory.Exists(bundledRoot))
-                _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+            var managedRuntime = _runtimeUpdateService.GetCurrentInstalledRuntime();
+            if (!string.IsNullOrWhiteSpace(managedRuntime))
+            {
+                _runtimePath = managedRuntime;
+                _runtimeManaged = true;
+            }
+            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "NKKRuntime");
+            if (string.IsNullOrWhiteSpace(_runtimePath) && Directory.Exists(bundledRoot))
+            {
+                // The package folder carries NKK branding; the executable keeps its
+                // upstream filename so the existing runtime and update pipeline remain compatible.
+                _runtimePath = Directory.EnumerateFiles(bundledRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
+                _runtimeManaged = !string.IsNullOrWhiteSpace(_runtimePath);
+            }
             // Backward-compatible fallback for older preview builds.
             if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var previousRuntimeRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
                 if (Directory.Exists(previousRuntimeRoot))
+                {
                     _runtimePath = Directory.EnumerateFiles(previousRuntimeRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
+                    _runtimeManaged = !string.IsNullOrWhiteSpace(_runtimePath);
+                }
             }
             if (string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(SettingsPath))
             {
@@ -821,7 +1128,7 @@ public partial class MainWindow : Window
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
-                ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+                ? GetRuntimeDisplayName(_runtimePath)
                 : "NKK DroidBox Runtime is missing from this build.";
             UpdateRunButton();
         }

@@ -8,7 +8,7 @@ The Velopack package is branded **NKK DroidBox** and uses the generated seven-si
 
 ## Automatic updates
 
-When code is pushed to the `main` branch, GitHub Actions builds the WPF application, publishes a self-contained Windows x64 app, bundles the APK inspector, Lunaria Windows x64 runtime and checksum-verified Android Platform 31 framework resources, packages a Velopack installer/update feed, and publishes a versioned GitHub Release.
+When code is pushed to the `main` branch, GitHub Actions builds the WPF application, publishes a self-contained Windows x64 app, bundles the APK inspector, NKK-branded Windows x64 runtime package and checksum-verified Android Platform 31 framework resources, packages a Velopack installer/update feed, and publishes a versioned GitHub Release.
 
 Installed copies check GitHub Releases at startup and have a **Check for updates** button. When an update is available, the user can download it and restart DroidBox to apply it.
 
@@ -16,7 +16,7 @@ Installed copies check GitHub Releases at startup and have a **Check for updates
 
 ## User data
 
-Settings, diagnostic logs, the APK library index, imported Android packages, extracted app icons, Lunaria's Android data root and its package cache are stored under `%LOCALAPPDATA%\\DroidBox`. The runtime is launched with an explicit `--data-root` and `LUNARIA_CACHE_DIR`, so updating or replacing the application does not erase guest app data or package caches. These files are kept outside the replaceable application install directory. Imported APKs are copied into `%LOCALAPPDATA%\\DroidBox\\Apps`; removing an app from the library deletes only that managed copy, not the original APK selected by the user.
+Settings, diagnostic logs, the APK library index, imported Android packages, extracted app icons, the runtime's Android data root and its package cache are stored under `%LOCALAPPDATA%\\DroidBox`. The runtime is launched with an explicit `--data-root` and `LUNARIA_CACHE_DIR`, so updating or replacing the application does not erase guest app data or package caches. These files are kept outside the replaceable application install directory. Imported APKs are copied into `%LOCALAPPDATA%\\DroidBox\\Apps`; removing an app from the library deletes only that managed copy, not the original APK selected by the user.
 
 ## Diagnostics and report sharing
 
@@ -32,14 +32,14 @@ DroidBox captures runtime stdout/stderr automatically. Open **Diagnostics & send
 - Press Ctrl+Shift+M in full screen to reveal the temporary window-control strip.
 - Inspect APK metadata without executing APK code.
 - Search and sort imported apps; double-click an entry to launch.
-- Discover the bundled Lunaria runtime automatically.
+- Discover the bundled NKK DroidBox Runtime automatically.
 - Run runtime diagnostics and stop a launched runtime process tree.
 - Capture runtime stdout/stderr in bounded log files.
 - Share sanitized diagnostic reports with explicit user consent.
 
 ## Experimental runtime
 
-The bundled runtime is Project Lunaria 2026.11.24 (the current upstream release at the time of this build), together with unmodified Android SDK Platform 31 framework resources verified against Google's archive checksum. It accepts APK, APKM, XAPK, APKS and AAB package paths. Native Windows display/audio behavior remains unverified upstream; the launcher can hand a package to the runtime, but visible rendering must be verified on a real Windows desktop. A process exit code of zero is not proof that an APK rendered. Native Windows end-to-end rendering must pass before DroidBox claims general APK execution.
+The bundled NKK DroidBox Runtime is built from pinned Project Lunaria source, together with unmodified Android SDK Platform 31 framework resources verified against Google's archive checksum. The executable retains its upstream internal filename for compatibility; required upstream attribution and licence notices are included in the package. It accepts APK, APKM, XAPK, APKS and AAB package paths. Native Windows display/audio behavior remains unverified upstream; the launcher can hand a package to the runtime, but visible rendering must be verified on a real Windows desktop. A process exit code of zero is not proof that an APK rendered. Native Windows end-to-end rendering must pass before DroidBox claims general APK execution.
 
 The [DroidBox smoke-test APK workflow](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/workflows/build-smoke-test-apk.yml) builds our small test application.
 
