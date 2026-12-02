@@ -1,6 +1,8 @@
 //! Clean-room, backend-neutral lifecycle primitives for NKK Runtime.
 //! This crate does not load APKs or execute Android bytecode yet.
 
+pub mod apk;
+
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
