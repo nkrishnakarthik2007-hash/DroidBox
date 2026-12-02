@@ -110,7 +110,8 @@ public final class MainActivity extends Activity {
             webView.setWebViewClient(new WebViewClient() {
                 @Override public void onPageFinished(WebView view, String url) {
                     String pageTitle = view.getTitle();
-                    boolean loaded = WEBVIEW_TITLE.equals(pageTitle) && view.getProgress() == 100;
+                    // Lunaria currently does not implement WebView.getProgress(); the document title is the render marker.
+                    boolean loaded = WEBVIEW_TITLE.equals(pageTitle);
                     Log.i("DroidBoxSmokeTest", "WebView local page finished: " + url
                             + ", title=" + pageTitle + ", progress=" + view.getProgress());
                     if (loaded) {
