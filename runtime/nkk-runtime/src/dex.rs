@@ -69,9 +69,7 @@ fn validate_section(
     file_size: u32,
 ) -> Result<(), DexParseError> {
     if count == 0 {
-        return if offset == 0 {
-            Ok(())
-        } else if offset as u64 <= file_size as u64 {
+        return if offset == 0 || offset as u64 <= file_size as u64 {
             Ok(())
         } else {
             Err(DexParseError::SectionOutOfBounds {
@@ -82,7 +80,7 @@ fn validate_section(
         };
     }
 
-    if offset == 0 || offset % 4 != 0 {
+    if offset == 0 || !offset.is_multiple_of(4) {
         return Err(DexParseError::MisalignedOffset { name, offset });
     }
 
