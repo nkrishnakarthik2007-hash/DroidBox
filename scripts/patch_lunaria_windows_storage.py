@@ -42,3 +42,33 @@ updated = source.read_text(encoding="utf-8")
 if new not in updated:
     raise SystemExit("ERROR: storage fix verification failed after patching.")
 print("PASS: directory paths can no longer be mistaken for staged APK files.")
+
+# Windows HANDLE values are pointer-sized. The upstream CDP host formats
+# inherited pipe handles with %lu, which is only 32 bits on 64-bit Windows
+# (LLP64). Preserve the complete handle value passed to Chromium.
+cdp_source = Path("runtime/lunaria/src/webview_cdp_host_windows.c")
+if not cdp_source.is_file():
+    raise SystemExit(f"ERROR: expected Windows CDP host source not found: {cdp_source}")
+
+cdp_text = cdp_source.read_text(encoding="utf-8")
+old_format = 'L"--remote-debugging-io-pipes=%lu,%lu "'
+new_format = 'L"--remote-debugging-io-pipes=%llu,%llu "'
+old_casts = 'browser, (unsigned long)(uintptr_t)child_read,\n                         (unsigned long)(uintptr_t)child_write, profile);'
+new_casts = 'browser, (unsigned long long)(uintptr_t)child_read,\n                         (unsigned long long)(uintptr_t)child_write, profile);'
+if new_format in cdp_text and new_casts in cdp_text:
+    print("Windows CDP handle-width fix is already applied.")
+elif cdp_text.count(old_format) == 1 and cdp_text.count(old_casts) == 1:
+    cdp_text = cdp_text.replace(old_format, new_format, 1)
+    cdp_text = cdp_text.replace(old_casts, new_casts, 1)
+    cdp_source.write_text(cdp_text, encoding="utf-8", newline="\\n")
+    print("Applied pointer-width-safe formatting to inherited Windows CDP handles.")
+else:
+    raise SystemExit(
+        "ERROR: expected Windows CDP handle formatting was not found exactly once; "
+        "refusing to patch an unexpected upstream source revision."
+    )
+
+verified_cdp = cdp_source.read_text(encoding="utf-8")
+if new_format not in verified_cdp or new_casts not in verified_cdp:
+    raise SystemExit("ERROR: Windows CDP handle-width fix verification failed.")
+print("PASS: Windows CDP pipe handles retain their full pointer-sized values.")
