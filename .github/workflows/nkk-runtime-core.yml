@@ -1,0 +1,36 @@
+name: NKK Runtime Core
+
+on:
+  push:
+    branches: [nkk-runtime-foundation]
+    paths:
+      - "runtime/nkk-runtime/**"
+      - ".github/workflows/nkk-runtime-core.yml"
+  pull_request:
+    paths:
+      - "runtime/nkk-runtime/**"
+      - ".github/workflows/nkk-runtime-core.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test NKK Runtime core
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: runtime/nkk-runtime
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run tests
+        run: cargo test --all-targets
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
