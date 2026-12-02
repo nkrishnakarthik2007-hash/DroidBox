@@ -240,6 +240,30 @@ jobs:
           }
           $stdoutTask.GetAwaiter().GetResult() | Set-Content smoke-stdout.log
           $stderrTask.GetAwaiter().GetResult() | Set-Content smoke-stderr.log
+
+          # Relaunch the same APK with the same data root. The APK exits itself
+          # after its first launch so this second invocation is a new runtime process.
+          $secondPsi = [System.Diagnostics.ProcessStartInfo]::new()
+          $secondPsi.FileName = $runtime.FullName
+          $secondPsi.WorkingDirectory = $runtime.Directory.FullName
+          $secondPsi.UseShellExecute = $false
+          $secondPsi.CreateNoWindow = $true
+          $secondPsi.RedirectStandardOutput = $true
+          $secondPsi.RedirectStandardError = $true
+          $secondPsi.ArgumentList.Add("--data-root")
+          $secondPsi.ArgumentList.Add($dataRoot)
+          $secondPsi.ArgumentList.Add($apk.FullName)
+          $secondProcess = [System.Diagnostics.Process]::Start($secondPsi)
+          $secondStdoutTask = $secondProcess.StandardOutput.ReadToEndAsync()
+          $secondStderrTask = $secondProcess.StandardError.ReadToEndAsync()
+          if (-not $secondProcess.WaitForExit(18000)) {
+            $secondProcess.Kill($true)
+            $secondProcess.WaitForExit()
+            "Second runtime process exceeded its 18-second smoke-test window." | Add-Content smoke-test-result.txt
+          }
+          $secondStdoutTask.GetAwaiter().GetResult() | Set-Content smoke-second-stdout.log
+          $secondStderrTask.GetAwaiter().GetResult() | Set-Content smoke-second-stderr.log
+          Get-Content smoke-second-stderr.log | Add-Content smoke-stderr.log
           $runtimeLog = Get-Content smoke-stderr.log -Raw
           $requiredSignals = @(
             "init_host_egl: EGL 1.5 ready",
@@ -249,6 +273,7 @@ jobs:
             "[java D/DroidBoxSmokeTest] Private storage round-trip PASS",
             "[java D/DroidBoxSmokeTest] SharedPreferences round-trip PASS",
             "[java I/DroidBoxSmokeTest] Button click listener + preference persistence PASS",
+            "[java I/DroidBoxSmokeTest] Two-process SharedPreferences persistence PASS",
             "[java I/DroidBoxSmokeTest] WebView local HTML render PASS"
           )
           foreach ($signal in $requiredSignals) {
@@ -298,6 +323,8 @@ jobs:
             smoke-test-result.txt
             smoke-stdout.log
             smoke-stderr.log
+            smoke-second-stdout.log
+            smoke-second-stderr.log
             smoke-frames/
           if-no-files-found: ignore
           retention-days: 14
