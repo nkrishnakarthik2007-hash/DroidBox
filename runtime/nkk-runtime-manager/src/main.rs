@@ -21,7 +21,7 @@ impl SdkTools {
         let adb = sdk.join("platform-tools").join(format!("adb{exe}"));
 
         if !emulator.is_file() {
-            return Err(format!("Android Emulator not found: {}", emulator.display()));
+            return Err(format!(\n                "Android Emulator not found: {}",\n                emulator.display()\n            ));
         }
         if !adb.is_file() {
             return Err(format!("ADB not found: {}", adb.display()));
@@ -35,7 +35,7 @@ impl SdkTools {
             .stdin(Stdio::null())
             .status()
             .map_err(|e| format!("Could not start {}: {e}", program.display()))?;
-        Ok(if status.success() { ExitCode::SUCCESS } else { ExitCode::FAILURE })
+        Ok(if status.success() {\n            ExitCode::SUCCESS\n        } else {\n            ExitCode::FAILURE\n        })
     }
 
     fn capture(program: &Path, args: &[&str]) -> Result<String, String> {
@@ -149,7 +149,7 @@ fn main() -> ExitCode {
             }
         }
         "stop" if rest.len() == 1 => {
-            let args = vec!["-s".to_string(), rest[0].clone(), "emu".to_string(), "kill".to_string()];
+            let args = vec![\n                "-s".to_string(),\n                rest[0].clone(),\n                "emu".to_string(),\n                "kill".to_string(),\n            ];
             match SdkTools::run(&tools.adb, &args) {
                 Ok(code) => code,
                 Err(error) => {
