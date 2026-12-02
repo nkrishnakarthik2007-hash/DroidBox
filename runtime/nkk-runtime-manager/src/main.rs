@@ -45,6 +45,17 @@ impl SdkTools {
         })
     }
 
+    fn spawn(program: &Path, args: &[String]) -> Result<(), String> {
+        Command::new(program)
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Could not launch {}: {e}", program.display()))
+    }
+
     fn capture(program: &Path, args: &[&str]) -> Result<String, String> {
         let output = Command::new(program)
             .args(args)
@@ -137,8 +148,11 @@ fn main() -> ExitCode {
                 "-accel".to_string(),
                 "auto".to_string(),
             ];
-            match SdkTools::run(&tools.emulator, &args) {
-                Ok(code) => code,
+            match SdkTools::spawn(&tools.emulator, &args) {
+                Ok(()) => {
+                    println!("Started Android virtual device: {avd}");
+                    ExitCode::SUCCESS
+                }
                 Err(error) => {
                     eprintln!("{error}");
                     ExitCode::FAILURE
@@ -146,7 +160,11 @@ fn main() -> ExitCode {
             }
         }
         "wait" if rest.len() == 1 => {
-            let args = vec!["-s".to_string(), rest[0].clone(), "wait-for-device".to_string()];
+            let args = vec![
+                "-s".to_string(),
+                rest[0].clone(),
+                "wait-for-device".to_string(),
+            ];
             match SdkTools::run(&tools.adb, &args) {
                 Ok(code) => code,
                 Err(error) => {
@@ -176,14 +194,21 @@ fn main() -> ExitCode {
                 eprintln!("APK file does not exist: {}", apk.display());
                 return ExitCode::FAILURE;
             }
-            let wait_args = vec!["-s".to_string(), rest[0].clone(), "wait-for-device".to_string()];
+            let wait_args = vec![
+                "-s".to_string(),
+                rest[0].clone(),
+                "wait-for-device".to_string(),
+            ];
             if let Err(error) = SdkTools::run(&tools.adb, &wait_args) {
                 eprintln!("{error}");
                 return ExitCode::FAILURE;
             }
             let args = vec![
-                "-s".to_string(), rest[0].clone(), "install".to_string(),
-                "-r".to_string(), apk.to_string_lossy().into_owned(),
+                "-s".to_string(),
+                rest[0].clone(),
+                "install".to_string(),
+                "-r".to_string(),
+                apk.to_string_lossy().into_owned(),
             ];
             match SdkTools::run(&tools.adb, &args) {
                 Ok(code) => code,
