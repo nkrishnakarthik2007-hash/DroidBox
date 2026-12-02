@@ -642,7 +642,6 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true) return;
         _runtimePath = dialog.FileName;
         _runtimeManaged = false;
-        var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
         RuntimePathText.Text = GetRuntimeDisplayName(_runtimePath);
         UpdateRunButton();
         SaveRuntimeSettings();
