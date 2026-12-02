@@ -62,3 +62,12 @@ The audit was performed against Lunaria commit `1d538e7e0ddab3074131cfbce6f9d082
 Do not implement SoundPool as a thin alias to one AudioTrack per stream without checking the shared output-device design. That could create multiple device outputs, incorrect stream mixing, and lifecycle races. First inspect the complete `luna_audio_track` implementation and host output callback, then choose one shared mixer with per-stream cursors and gain/rate state. Keep guest DVM object handling in `dvm_runtime.c` and keep decoded sample/mixer state independent of DVM heap references where practical.
 
 The test button is a compatibility probe only. A green APK build proves the Java test harness compiles; it does not prove that SoundPool works in the runtime.
+
+
+## Expanded probe coverage (commit 98e38b6)
+
+The focused Android probe now requests two streams from the same loaded WAV sample and checks that both calls return positive, distinct stream IDs. It also exercises per-stream priority, loop count, volume and playback rate, along with pause/resume, autoPause/autoResume, stop, unload and release.
+
+The probe APK compiled successfully in GitHub Actions run `46910323542` (artifact `15622035359`). This is compile evidence only: the CI job builds and uploads the APK but does not launch it inside the Lunaria runtime. The runtime build and installer workflows are separate and still need to finish.
+
+The current probe is an API/lifecycle smoke test. It does **not** yet verify that two PCM streams are audibly mixed, that their playback cursors advance at the requested rates, or that pause/resume and looping produce correct audio. Those require runtime execution and output/mixer assertions after the implementation exists.
