@@ -5,7 +5,7 @@ A tiny, self-authored Android application used to test runtime fundamentals with
 ## What it checks
 - APK launch and Activity lifecycle.
 - Basic Android UI rendering.
-- Button/touch input.
+- Android button callback (programmatically triggered in CI; physical touch is not tested).
 - SharedPreferences write/read in one launch.
 - SharedPreferences marker verification after a separate runtime process relaunch (CI check being validated).
 - App-private file write/read.
