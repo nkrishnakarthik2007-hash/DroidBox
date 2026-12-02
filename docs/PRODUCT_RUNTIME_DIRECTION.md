@@ -85,3 +85,15 @@ The previously captured Windows runtime logs provide a more precise checkpoint f
 ### Required next diagnostic
 
 Capture and inspect the per-user Windows Error Reporting minidump for the exact runtime executable after reproducing the Hunter Assassin exit. Keep the native debug symbols from the source build. Use the dump's exception address, faulting module, and native stack to identify the crash site before changing emulator/runtime code. Separately implement and test the missing Android API behaviors (UI flag and SoundPool) with focused regression tests. Do not label Hunter Assassin as fixed until the same APK reaches sustained rendering without an access violation.
+
+
+## Runtime source audit: Hunter Assassin audio (2026-12-02)
+
+A read-only audit of the exact pinned Lunaria source commit used by the build (1d538e7e0ddab3074131cfbce6f9d0825764316e) confirms:
+
+- The runtime contains a Java AudioTrack implementation backed by its PCM output queue (src/dvm/dvm_runtime.c, around the android.media.AudioTrack implementation).
+- The source registers android.media.SoundPool in its platform class-name inventory (src/dvm/platform_classes.h), but a search of the runtime implementation source finds no corresponding SoundPool method table or native implementation.
+- This matches the earlier Hunter Assassin log, which reports unresolved SoundPool constructor/listener/autoResume calls. It is a concrete missing API implementation, not merely an audio-device configuration issue.
+- The current View.setSystemUiVisibility() implementation stores the requested integer and notifies the listener, but the earlier Hunter Assassin log also reports an unresolved static Android UI flag. The exact field name/value needs to be captured from a fresh complete log before adding a constant; do not guess it.
+
+Implementation order: first add a focused SoundPool API test APK that covers constructor, load, load-complete callback, play, pause, resume, stop, unload, and release. Then implement the minimal useful sample-playback path using the existing PCM mixer, with safe handling for sample IDs, stream IDs, loop count, volume, playback rate, and resource release. Do not return success for methods that silently do nothing. Run the focused test and Hunter Assassin regression before declaring the gap closed.
