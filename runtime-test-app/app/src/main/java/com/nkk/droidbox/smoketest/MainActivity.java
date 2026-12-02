@@ -50,6 +50,7 @@ public final class MainActivity extends Activity {
         root.addView(status);
         root.addView(counter);
         root.addView(file);
+        root.addView(webView);
         setContentView(root);
         Log.d("DroidBoxSmokeTest", "JNI varargs regression probe");
         boolean privateStoragePassed = verifyPrivateStorage();
