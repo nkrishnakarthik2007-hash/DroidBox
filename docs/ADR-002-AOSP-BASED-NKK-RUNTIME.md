@@ -19,7 +19,7 @@ AOSP provides a complete Android platform implementation. It is therefore a stro
 
 ## Backend candidates
 
-### Candidate A — Android Emulator on Windows
+### Candidate A — Official Android Emulator on Windows
 
 - Official Android Emulator uses QEMU and can run Android system images on Windows.
 - Windows hardware acceleration uses Windows Hypervisor Platform (WHPX).
@@ -27,14 +27,14 @@ AOSP provides a complete Android platform implementation. It is therefore a stro
 - It is still virtualization and has memory/CPU overhead; measure startup, idle RAM, active RAM, CPU and graphics on the target laptop.
 - Investigate a headless/device-window mode and app-window integration. Do not promise one native Windows window per Android app until proven.
 
-### Candidate B — AOSP Cuttlefish
+### Candidate B — ModAVD as a technical reference (not the default dependency)\n\n- ModAVD is based on Android Emulator 37.2.10 with published patches and a Windows manager/CLI. It documents WHPX acceleration and headless operation.\n- Its documented default instance uses 6 GB RAM and requires about 1.5 GB additional free memory at boot; it also asks for recent integrated GPU Vulkan support and substantial disk space. That is a meaningful fit risk for the target 16 GB laptop.\n- Its manager, CLI, bridge and host IME are AGPL-3.0-or-later from version 0.36.0; other parts have different licences. Its emulator bundle includes QEMU (GPL-2.0), Qt (LGPL-3.0), FFmpeg (GPL-2.0-or-later) and other dependencies.\n- Therefore, do not copy its manager, bridge, assets or code into NKK without a separate licence/architecture decision. We may study its published patches and performance techniques. Prefer our own manager calling a permitted local emulator interface, or use the official Android Emulator.\n- ModAVD says its ADB and Android system images are fetched from official Google channels and are governed by the Android SDK licence; those components are not redistributed in its release. NKK must implement equivalent SDK licence acceptance and component fetching if using those official components.\n\n## Candidate C — AOSP Cuttlefish
 
 - Cuttlefish offers high-fidelity AOSP virtual devices and is valuable for platform development and testing.
 - Official Cuttlefish instructions target Linux x86/ARM hosts and require KVM.
 - It is not the immediate Windows laptop runtime. Use it for Linux CI or a capable development host if available.
 - Evaluate WSL2 only after proving the required virtualization/KVM interfaces are available; do not assume it works.
 
-### Candidate C — Native NKK components
+### Candidate D — Native NKK components
 
 Continue original NKK code where it creates product value: APK intake and inspection, app catalog, runtime manager, Windows window/IPC bridge, diagnostics, resource governor, update/rollback system, and optional compatibility shims. Do not duplicate ART or the whole Android framework merely to claim the engine is independently authored.
 
