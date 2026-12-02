@@ -7,6 +7,8 @@ import android.util.Log;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.media.AudioManager;
+import android.media.SoundPool;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.File;
@@ -98,6 +100,80 @@ public final class MainActivity extends Activity {
                 + "\nPreferences: " + (preferencesPassed ? "PASS" : "FAIL"));
         // Run on startup so CI verifies WebView without synthesising a user tap.
         testWebView(root);
+        if (getIntent().getBooleanExtra("droidbox.soundpool.test", false)) {
+            runSoundPoolCompatibilityProbe();
+        }
+    }
+
+    // Optional focused probe. CI can launch this same APK with the intent extra
+    // after SoundPool support lands; ordinary smoke runs do not exercise it yet.
+    private void runSoundPoolCompatibilityProbe() {
+        final String tag = "DroidBoxSoundPoolTest";
+        SoundPool pool = null;
+        try {
+            File sample = new File(getFilesDir(), "droidbox-soundpool-probe.wav");
+            writeProbeWav(sample);
+            pool = new SoundPool(2, AudioManager.STREAM_MUSIC, 0);
+            final SoundPool activePool = pool;
+            activePool.setOnLoadCompleteListener((soundPool, sampleId, status) -> {
+                if (status != 0 || sampleId <= 0) {
+                    Log.e(tag, "SoundPool load callback FAIL (sampleId=" + sampleId + ", status=" + status + ")");
+                    return;
+                }
+                try {
+                    int streamId = soundPool.play(sampleId, 1.0f, 1.0f, 1, 0, 1.0f);
+                    if (streamId <= 0) throw new IllegalStateException("play returned stream ID " + streamId);
+                    soundPool.pause(streamId);
+                    soundPool.autoResume();
+                    soundPool.resume(streamId);
+                    soundPool.setVolume(streamId, 0.6f, 0.6f);
+                    soundPool.setRate(streamId, 1.0f);
+                    soundPool.stop(streamId);
+                    boolean unloaded = soundPool.unload(sampleId);
+                    soundPool.release();
+                    Log.i(tag, "SoundPool constructor/load/callback/play/pause/resume/volume/rate/stop/unload/release "
+                            + (unloaded ? "PASS" : "FAIL (unload returned false)"));
+                } catch (Throwable error) {
+                    Log.e(tag, "SoundPool playback API FAIL", error);
+                    try { soundPool.release(); } catch (Throwable ignored) { }
+                }
+            });
+            int sampleId = activePool.load(sample.getAbsolutePath(), 1);
+            Log.i(tag, "SoundPool load requested (sampleId=" + sampleId + ")");
+            if (sampleId <= 0) throw new IllegalStateException("load returned invalid sample ID " + sampleId);
+            activePool.autoPause();
+        } catch (Throwable error) {
+            Log.e(tag, "SoundPool compatibility probe FAIL", error);
+            if (pool != null) try { pool.release(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void writeProbeWav(File target) throws Exception {
+        final int sampleRate = 44100;
+        final int frames = sampleRate / 5;
+        final int dataBytes = frames * 2;
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.FileOutputStream(target))) {
+            writeAscii(out, "RIFF"); writeLe32(out, 36 + dataBytes); writeAscii(out, "WAVE");
+            writeAscii(out, "fmt "); writeLe32(out, 16); writeLe16(out, 1); writeLe16(out, 1);
+            writeLe32(out, sampleRate); writeLe32(out, sampleRate * 2); writeLe16(out, 2); writeLe16(out, 16);
+            writeAscii(out, "data"); writeLe32(out, dataBytes);
+            for (int i = 0; i < frames; i++) {
+                short value = (short)(Math.sin(2.0 * Math.PI * 440.0 * i / sampleRate) * 5000.0);
+                writeLe16(out, value);
+            }
+        }
+    }
+
+    private void writeAscii(java.io.DataOutputStream out, String value) throws Exception {
+        out.write(value.getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private void writeLe16(java.io.DataOutputStream out, int value) throws Exception {
+        out.writeByte(value & 0xff); out.writeByte((value >>> 8) & 0xff);
+    }
+
+    private void writeLe32(java.io.DataOutputStream out, int value) throws Exception {
+        writeLe16(out, value & 0xffff); writeLe16(out, (value >>> 16) & 0xffff);
     }
 
     private boolean verifyPrivateStorage() {
