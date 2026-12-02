@@ -148,6 +148,57 @@ public partial class MainWindow : Window
         }
     }
 
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (_activeRuntimeProcess is { HasExited: false } process)
+        {
+            var choice = MessageBox.Show(
+                "An Android app is still running. Stop its runtime and close NKK DroidBox?",
+                "Android app is running",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (choice != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            try
+            {
+                // Prevent the Exited callback from updating a window that is closing.
+                _activeRuntimeProcess = null;
+                process.Kill(entireProcessTree: true);
+                if (!process.WaitForExit(5000))
+                {
+                    _activeRuntimeProcess = process;
+                    e.Cancel = true;
+                    MessageBox.Show(
+                        "The Android runtime did not stop within five seconds. DroidBox will stay open so you can try Stop again.",
+                        "Runtime is still stopping",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
+                AppLog.Info("Stopped the active Android runtime because the user closed DroidBox.");
+                process.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _activeRuntimeProcess = process;
+                e.Cancel = true;
+                AppLog.Error("Could not stop the Android runtime while closing DroidBox.", ex);
+                MessageBox.Show(
+                    "DroidBox could not stop the Android runtime. The window will remain open.\n\n" + ex.Message,
+                    "Could not stop runtime",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+        }
+
+        base.OnClosing(e);
+    }
+
     private static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "settings.json");
     public MainWindow()
     {
