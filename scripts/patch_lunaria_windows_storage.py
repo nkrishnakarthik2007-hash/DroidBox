@@ -60,7 +60,7 @@ if new_format in cdp_text and new_casts in cdp_text:
 elif cdp_text.count(old_format) == 1 and cdp_text.count(old_casts) == 1:
     cdp_text = cdp_text.replace(old_format, new_format, 1)
     cdp_text = cdp_text.replace(old_casts, new_casts, 1)
-    cdp_source.write_text(cdp_text, encoding="utf-8", newline="\\n")
+    cdp_source.write_text(cdp_text, encoding="utf-8", newline="\n")
     print("Applied pointer-width-safe formatting to inherited Windows CDP handles.")
 else:
     raise SystemExit(
