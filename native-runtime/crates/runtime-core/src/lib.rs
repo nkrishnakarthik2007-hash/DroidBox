@@ -2,6 +2,7 @@
 //! This crate does not load APKs or execute Android bytecode yet.
 
 pub mod apk;
+pub mod dex;
 
 use std::fmt;
 
