@@ -146,11 +146,20 @@ pub fn parse_binary_manifest(bytes: &[u8]) -> Result<ManifestInfo, ManifestError
                 let attr_size = u16_at(bytes, cursor + 26)? as usize;
                 let attr_count = u16_at(bytes, cursor + 28)? as usize;
                 if attr_size < 20 || attr_count > 4096 { return Err(ManifestError::InvalidChunk("attribute table")); }
-                let base = cursor.checked_add(16).and_then(|v| v.checked_add(attr_start))
+                let base = cursor
+                    .checked_add(16)
+                    .and_then(|v| v.checked_add(attr_start))
                     .ok_or(ManifestError::SizeOverflow)?;
-                let table_end = base.checked_add(attr_count.checked_mul(attr_size).ok_or(ManifestError::SizeOverflow)?)
+                let table_end = base
+                    .checked_add(
+                        attr_count
+                            .checked_mul(attr_size)
+                            .ok_or(ManifestError::SizeOverflow)?,
+                    )
                     .ok_or(ManifestError::SizeOverflow)?;
-                if base < cursor + header_size || table_end > end { return Err(ManifestError::InvalidChunk("attribute bounds")); }
+                if base < cursor + header_size || table_end > end {
+                    return Err(ManifestError::InvalidChunk("attribute bounds"));
+                }
                 let mut info = ManifestInfo::default();
                 for i in 0..attr_count {
                     let a = base + i * attr_size;
@@ -158,16 +167,28 @@ pub fn parse_binary_manifest(bytes: &[u8]) -> Result<ManifestInfo, ManifestError
                     let raw = u32_at(bytes, a + 8)?;
                     let value_type = *bytes.get(a + 15).ok_or(ManifestError::TooSmall)?;
                     let data = u32_at(bytes, a + 16)?;
-                    let value = if raw != NO_INDEX { Some(strings.get(raw)?.to_owned()) }
-                        else if value_type == 0x03 { Some(strings.get(data)?.to_owned()) } else { None };
+                    let value = if raw != NO_INDEX {
+                        Some(strings.get(raw)?.to_owned())
+                    } else if value_type == 0x03 {
+                        Some(strings.get(data)?.to_owned())
+                    } else {
+                        None
+                    };
                     match name {
-                        "package" => info.package_name = value.ok_or(ManifestError::InvalidAttribute("package"))?,
+                        "package" => {
+                            info.package_name =
+                                value.ok_or(ManifestError::InvalidAttribute("package"))?
+                        }
                         "versionName" => info.version_name = value,
-                        "versionCode" if value_type == 0x10 || value_type == 0x11 => info.version_code = Some(data),
+                        "versionCode" if value_type == 0x10 || value_type == 0x11 => {
+                            info.version_code = Some(data)
+                        }
                         _ => {}
                     }
                 }
-                if info.package_name.is_empty() { return Err(ManifestError::MissingPackageName); }
+                if info.package_name.is_empty() {
+                    return Err(ManifestError::MissingPackageName);
+                }
                 result = Some(info);
             }
         }
@@ -191,7 +212,10 @@ mod tests {
         b[0..2].copy_from_slice(&0x0001_u16.to_le_bytes());
         b[2..4].copy_from_slice(&8_u16.to_le_bytes());
         b[4..8].copy_from_slice(&8_u32.to_le_bytes());
-        assert_eq!(parse_binary_manifest(&b), Err(ManifestError::InvalidXmlHeader));
+        assert_eq!(
+            parse_binary_manifest(&b),
+            Err(ManifestError::InvalidXmlHeader)
+        );
     }
 
     #[test]
