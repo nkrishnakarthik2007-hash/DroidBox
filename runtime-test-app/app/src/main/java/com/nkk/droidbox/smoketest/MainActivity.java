@@ -22,6 +22,31 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         clicks = getPreferences(MODE_PRIVATE).getInt("clicks", 0);
+        // CI launches the same APK twice with the same data root. The first process
+        // writes a durable marker and exits; the second process must read that marker.
+        int previousProcessLaunches = getPreferences(MODE_PRIVATE).getInt("process_launches", 0);
+        if (previousProcessLaunches == 0) {
+            boolean markerSaved = getPreferences(MODE_PRIVATE).edit()
+                    .putInt("process_launches", 1)
+                    .putString("process_restart_marker", "NKK_DROIDBOX_RELAUNCH_OK")
+                    .commit();
+            Log.i("DroidBoxSmokeTest", "First process launch marker "
+                    + (markerSaved ? "SAVED" : "FAIL"));
+            if (!markerSaved) throw new IllegalStateException("Could not save process restart marker");
+            getWindow().getDecorView().postDelayed(() -> {
+                Log.i("DroidBoxSmokeTest", "Ending first process for relaunch persistence test");
+                System.exit(0);
+            }, 8000);
+        } else {
+            String marker = getPreferences(MODE_PRIVATE).getString("process_restart_marker", "");
+            boolean persisted = previousProcessLaunches == 1
+                    && "NKK_DROIDBOX_RELAUNCH_OK".equals(marker);
+            Log.i("DroidBoxSmokeTest", "Two-process SharedPreferences persistence "
+                    + (persisted ? "PASS" : "FAIL")
+                    + " (launches=" + previousProcessLaunches + ", marker=" + marker + ")");
+            if (!persisted) throw new IllegalStateException("Process restart persistence check failed");
+            getWindow().getDecorView().postDelayed(() -> System.exit(0), 8000);
+        }
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
