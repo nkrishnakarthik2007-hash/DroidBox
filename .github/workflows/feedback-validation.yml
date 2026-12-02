@@ -1,0 +1,21 @@
+name: Feedback page validation
+
+on:
+  pull_request:
+    paths:
+      - "feedback/**"
+      - "tests/feedback-smoke.mjs"
+      - ".github/workflows/feedback-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check feedback script syntax
+        run: node --check feedback/feedback.js
+      - name: Test privacy and issue-draft behavior
+        run: node tests/feedback-smoke.mjs

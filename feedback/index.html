@@ -1,26 +1,80 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Send feedback or report a DroidBox problem.">
 <title>DroidBox Feedback · NKK</title>
 <style>
-:root{color-scheme:dark;font-family:Segoe UI,system-ui,sans-serif;background:#0b1020;color:#f4f5ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#292052 0,transparent 42%),#0b1020}
-main{max-width:760px;margin:50px auto;padding:28px}.brand{display:flex;align-items:center;gap:12px}.mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#5744c9;border:1px solid #a99bff;font-size:26px;font-weight:900}.muted{color:#aeb8d0}.panel{margin-top:28px;padding:26px;border:1px solid #38425e;border-radius:22px;background:#171f33}h1{font-size:32px;margin:28px 0 8px}label{display:block;margin:18px 0 7px;font-weight:600;font-size:13px}input,select,textarea{width:100%;padding:13px 14px;border:1px solid #46516d;border-radius:11px;background:#0e1729;color:#f4f5ff;font:inherit}textarea{min-height:130px;resize:vertical}button{margin-top:22px;padding:13px 18px;border:0;border-radius:12px;background:#735bff;color:white;font-weight:700;font-size:14px;cursor:pointer}button:hover{filter:brightness(1.12)}a{color:#b6aaff}.note{font-size:12px;line-height:1.6}.foot{margin-top:24px;font-size:12px;color:#7f8ba8}
-</style></head>
-<body><main>
-<div class="brand"><div class="mark">N</div><div><strong style="font-size:22px">DroidBox</strong><div class="muted" style="font-size:10px;font-weight:700;letter-spacing:1px">NKK · ANDROID, MEET WINDOWS.</div></div></div>
-<h1>Help us make DroidBox better.</h1><p class="muted">Tell us what happened. Your feedback becomes a GitHub issue that the project can track.</p>
-<form class="panel" id="feedback">
-<label for="kind">What is this about?</label><select id="kind"><option>Bug report</option><option>Installation feedback</option><option>APK compatibility</option><option>Feature request</option><option>General feedback</option></select>
-<label for="rating">How was your experience?</label><select id="rating"><option>Choose an option</option><option>Great</option><option>Good</option><option>Okay</option><option>Frustrating</option><option>Could not use DroidBox</option></select>
-<label for="version">DroidBox version (if known)</label><input id="version" placeholder="e.g. 0.1.15">
-<label for="windows">Windows version</label><input id="windows" placeholder="e.g. Windows 11 24H2">
-<label for="details">Tell us what happened</label><textarea id="details" required placeholder="What did you try? What did you expect? What happened instead?"></textarea>
-<p class="note muted">When you continue, GitHub opens with your report pre-filled. Review it before submitting. Please do not include passwords, private APKs, personal files or sensitive information.</p>
-<button type="submit">Continue to GitHub →</button>
-</form><p class="foot">Made by N. Krishna Karthik · <a href="https://github.com/nkrishnakarthik2007-hash/DroidBox">View DroidBox on GitHub</a></p>
+:root{color-scheme:dark;font-family:"Segoe UI",system-ui,sans-serif;background:#0b1020;color:#f4f5ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#292052 0,transparent 42%),#0b1020;line-height:1.55}
+main{max-width:760px;margin:40px auto;padding:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#5744c9;border:1px solid #a99bff;font-size:26px;font-weight:900}
+.muted{color:#aeb8d0}
+.panel{margin-top:26px;padding:24px;border:1px solid #38425e;border-radius:20px;background:#171f33}
+h1{font-size:clamp(1.9rem,5vw,2.5rem);line-height:1.15;margin:28px 0 8px}
+label{display:block;margin:17px 0 7px;font-weight:650;font-size:14px}
+input,select,textarea{width:100%;padding:13px 14px;border:1px solid #46516d;border-radius:11px;background:#0e1729;color:#f4f5ff;font:inherit}
+textarea{min-height:120px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #b6aaff;outline-offset:3px}
+textarea.short{min-height:88px}
+.consent{display:flex;align-items:flex-start;gap:10px;margin-top:20px;font-size:13px;font-weight:500;line-height:1.5}
+.consent input{width:18px;height:18px;margin:2px 0 0;flex:0 0 auto}
+button{margin-top:20px;padding:13px 18px;border:0;border-radius:12px;background:#735bff;color:white;font-weight:750;font-size:14px;cursor:pointer}
+button:hover{filter:brightness(1.12)}
+.note{font-size:12px;line-height:1.65}
+.status{min-height:1.5em;margin:12px 0 0;font-size:13px;color:#ffd98a}
+a{color:#b6aaff}
+.foot{margin-top:22px;font-size:12px;color:#7f8ba8}
+@media(max-width:520px){main{margin:16px auto;padding:18px}.panel{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="mark" aria-hidden="true">N</div>
+    <div><strong style="font-size:22px">DroidBox</strong><div class="muted" style="font-size:10px;font-weight:700;letter-spacing:1px">NKK · ANDROID, MEET WINDOWS.</div></div>
+  </div>
+  <h1>Help us make DroidBox better.</h1>
+  <p class="muted">Tell us what happened. Your report opens as a GitHub issue draft that you can review before submitting.</p>
+
+  <form class="panel" id="feedback">
+    <label for="kind">What is this about?</label>
+    <select id="kind" name="kind" required>
+      <option value="Bug report">Bug report</option>
+      <option value="Installation feedback">Installation feedback</option>
+      <option value="APK compatibility">APK compatibility</option>
+      <option value="Feature request">Feature request</option>
+      <option value="General feedback">General feedback</option>
+    </select>
+
+    <label for="version">DroidBox version (if known)</label>
+    <input id="version" name="version" autocomplete="off" placeholder="e.g. 0.1.112">
+
+    <label for="windows">Windows version (if known)</label>
+    <input id="windows" name="windows" autocomplete="off" placeholder="e.g. Windows 11 24H2">
+
+    <label for="details">What happened?</label>
+    <textarea id="details" name="details" required maxlength="5000" placeholder="What did you try? What did you expect? What happened instead?"></textarea>
+
+    <label for="reproduction">Steps to reproduce (optional)</label>
+    <textarea class="short" id="reproduction" name="reproduction" maxlength="3000" placeholder="1. Open DroidBox&#10;2. Add an APK&#10;3. Select Launch"></textarea>
+
+    <p class="note muted">Privacy: this page does not read or upload logs, APKs, files, prompts or device details. Continuing opens a public GitHub issue draft containing only the fields above. Anyone can see an issue after you submit it. Review the draft on GitHub and remove anything private before submitting.</p>
+
+    <label class="consent" for="public-consent">
+      <input id="public-consent" name="public-consent" type="checkbox" required>
+      <span>I understand this opens a public GitHub issue draft, and I will review it before I submit it.</span>
+    </label>
+    <button type="submit">Review report on GitHub →</button>
+    <p class="status" id="form-status" role="status" aria-live="polite"></p>
+  </form>
+
+  <p class="foot">Made by N. Krishna Karthik · <a href="https://github.com/nkrishnakarthik2007-hash/DroidBox">View DroidBox on GitHub</a></p>
 </main>
-<script>
-document.getElementById('feedback').addEventListener('submit',function(e){e.preventDefault();const val=id=>document.getElementById(id).value.trim();const title='[Feedback] '+val('kind');const body=['### Feedback type',val('kind'),'### Experience',val('rating')||'Not specified','### DroidBox version',val('version')||'Not specified','### Windows version',val('windows')||'Not specified','### Details',val('details'),'---','Submitted through the DroidBox feedback page.'].join('\n\n');const url='https://github.com/nkrishnakarthik2007-hash/DroidBox/issues/new?title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body);window.open(url,'_blank','noopener');});
-</script></body></html>
+<script src="feedback.js" defer></script>
+</body>
+</html>
