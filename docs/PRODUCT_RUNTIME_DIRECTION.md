@@ -60,3 +60,28 @@ Keep PR #17 as a draft until the real-app regression tests and final package rev
 4. Re-test SaiSathwika (WebView) and Hunter Assassin (native crash) on a Windows 11 machine.
 5. Fix input, persistence, audio, ABI, and app-window behavior based on observed failures.
 6. Measure runtime footprint before making lightweight-performance claims.
+
+
+## Real APK log findings (2026-11-30)
+
+The previously captured Windows runtime logs provide a more precise checkpoint for the two real-app regressions. These are observations from one run each, not a claim of compatibility or a complete root-cause analysis.
+
+### SaiSathwika (Capacitor / WebView)
+
+- The app package is identified as `in.saisathwika.shop` and the ARM64 native libraries are prepared.
+- The Activity reaches `onResume()`.
+- In the older captured run, the runtime reports `no web engine (LUNARIA_WEB_ENGINE=auto)` and `net::ERR_NOT_IMPLEMENTED` for WebView. This points to WebView host discovery/bridge setup as the immediate observed blocker in that run.
+- The current CI smoke test automatically creates a WebView and checks local HTML content, but that synthetic test does not prove this Capacitor application works end-to-end.
+
+### Hunter Assassin (Cocos2d / ARM64 / OpenGL ES)
+
+- The package is identified as `com.rubygames.assassin`, ABI `arm64-v8a`; the run loads `libAssassin.so` and enters the game's native initialization.
+- The log records an unresolved Android UI constant, followed by a Java NullPointerException in `Cocos2dxActivity.hideVirtualButton()`.
+- The log also records unimplemented `android.media.SoundPool` constructor/listener/autoResume methods.
+- EGL 1.5 initializes, the renderer submits GL draw calls, and the runtime records `[boot] card down (guest presented its first frame)`.
+- The same captured run then ends with Windows exit code `-1073741819` (`0xC0000005`, access violation). The available text log does not identify the native faulting instruction or module, so it does not prove whether the Java UI exception, missing SoundPool behavior, graphics bridge, or another native issue caused the access violation.
+- Firebase TLS certificate failures and missing Google Play services are also logged. Treat these as separate compatibility/network findings unless a dump proves a causal link to the native crash.
+
+### Required next diagnostic
+
+Capture and inspect the per-user Windows Error Reporting minidump for the exact runtime executable after reproducing the Hunter Assassin exit. Keep the native debug symbols from the source build. Use the dump's exception address, faulting module, and native stack to identify the crash site before changing emulator/runtime code. Separately implement and test the missing Android API behaviors (UI flag and SoundPool) with focused regression tests. Do not label Hunter Assassin as fixed until the same APK reaches sustained rendering without an access violation.
