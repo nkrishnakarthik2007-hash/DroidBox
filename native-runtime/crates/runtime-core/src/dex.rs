@@ -143,25 +143,50 @@ pub fn parse_dex_header(bytes: &[u8]) -> Result<DexHeader, DexError> {
 
     if data_size == 0 {
         if data_offset != 0 {
-            return Err(DexError::InvalidSection { name: "data", size: data_size, offset: data_offset });
+            return Err(DexError::InvalidSection {
+                name: "data",
+                size: data_size,
+                offset: data_offset,
+            });
         }
     } else {
-        let end = data_offset.checked_add(data_size).ok_or(DexError::SizeOverflow)?;
+        let end = data_offset
+            .checked_add(data_size)
+            .ok_or(DexError::SizeOverflow)?;
         if data_offset < HEADER_SIZE as u32 || end > file_size || data_offset % 4 != 0 {
             return Err(DexError::SectionOutOfBounds("data"));
         }
     }
-    if map_offset != 0 && (map_offset < HEADER_SIZE as u32 || map_offset.checked_add(4).ok_or(DexError::SizeOverflow)? > file_size) {
+    if map_offset != 0
+        && (map_offset < HEADER_SIZE as u32
+            || map_offset.checked_add(4).ok_or(DexError::SizeOverflow)? > file_size)
+    {
         return Err(DexError::SectionOutOfBounds("map"));
     }
 
     Ok(DexHeader {
-        version: version.to_owned(), checksum, file_size, header_size, endian_tag,
-        link_size, link_offset, map_offset,
-        string_ids_size, string_ids_offset, type_ids_size, type_ids_offset,
-        proto_ids_size, proto_ids_offset, field_ids_size, field_ids_offset,
-        method_ids_size, method_ids_offset, class_defs_size, class_defs_offset,
-        data_size, data_offset,
+        version: version.to_owned(),
+        checksum,
+        file_size,
+        header_size,
+        endian_tag,
+        link_size,
+        link_offset,
+        map_offset,
+        string_ids_size,
+        string_ids_offset,
+        type_ids_size,
+        type_ids_offset,
+        proto_ids_size,
+        proto_ids_offset,
+        field_ids_size,
+        field_ids_offset,
+        method_ids_size,
+        method_ids_offset,
+        class_defs_size,
+        class_defs_offset,
+        data_size,
+        data_offset,
     })
 }
 
@@ -196,7 +221,10 @@ mod tests {
     fn rejects_file_size_mismatch() {
         let mut bytes = minimal_dex();
         bytes[32..36].copy_from_slice(&100_u32.to_le_bytes());
-        assert!(matches!(parse_dex_header(&bytes), Err(DexError::DeclaredFileSizeMismatch { .. })));
+        assert!(matches!(
+            parse_dex_header(&bytes),
+            Err(DexError::DeclaredFileSizeMismatch { .. })
+        ));
     }
 
     #[test]
@@ -204,6 +232,9 @@ mod tests {
         let mut bytes = minimal_dex();
         bytes[56..60].copy_from_slice(&1_u32.to_le_bytes());
         bytes[60..64].copy_from_slice(&128_u32.to_le_bytes());
-        assert_eq!(parse_dex_header(&bytes), Err(DexError::SectionOutOfBounds("string_ids")));
+        assert_eq!(
+            parse_dex_header(&bytes),
+            Err(DexError::SectionOutOfBounds("string_ids"))
+        );
     }
 }
