@@ -19,8 +19,9 @@ DroidBox is a native Windows 11 launcher with a local Android-package library an
 
 - The Windows shell builds through GitHub Actions and is distributed as a self-contained Windows x64 Velopack installer.
 - Latest published stable release: [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112) (2026-11-28).
-- Draft PR #11 pins Lunaria source and builds a Windows x64 runtime from source. Its Windows CI integration test now observes the JNI varargs regression probe, initializes ANGLE/EGL, reaches Android Activity `onResume`, parses the guest UI, and captures a non-black compositor frame from the NKK smoke-test APK.
-- This is a meaningful CI rendering milestone, not a physical-device result. The user's original crash reproducer still needs to be retested on the actual Windows 11 laptop before the runtime is promoted or released.
+- Draft PR #17 builds the pinned Lunaria source into a Windows x64 runtime and bundles it with the NKK DroidBox installer preview. The latest Windows CI run passed the native runtime smoke test, including Android Activity startup, private-storage and SharedPreferences checks, and the WebView local-HTML JavaScript content check.
+- The latest PR workflow also passed installer packaging and verified that the full package contains the runtime executable, APK inspector, platform metadata and required licence notices. A separate NKK Runtime ZIP was created as a preview artifact.
+- These are CI results, not physical-device results. The original crash reproducer, real APK compatibility, installer behavior on a user's PC, and actual RAM/CPU use still need testing on Windows 11 hardware. No stable release has been published from PR #17.
 - Your own APK may still fail because Android API coverage, native libraries, graphics, WebView and device-specific behavior vary.
 - APK execution is not sandboxed. Only run APKs you trust.
 
