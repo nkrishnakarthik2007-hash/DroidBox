@@ -228,7 +228,8 @@ jobs:
             "[overlay] parsed guest document",
             "[java D/DroidBoxSmokeTest] JNI varargs regression probe",
             "[java D/DroidBoxSmokeTest] Private storage round-trip PASS",
-            "[java D/DroidBoxSmokeTest] SharedPreferences round-trip PASS"
+            "[java D/DroidBoxSmokeTest] SharedPreferences round-trip PASS",
+            "[java I/DroidBoxSmokeTest] WebView local HTML render PASS"
           )
           foreach ($signal in $requiredSignals) {
             if (-not $runtimeLog.Contains($signal)) { throw "Lunaria smoke test did not reach required startup stage: $signal" }
