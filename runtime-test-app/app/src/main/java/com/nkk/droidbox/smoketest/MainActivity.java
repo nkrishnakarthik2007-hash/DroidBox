@@ -79,6 +79,10 @@ public final class MainActivity extends Activity {
         root.addView(counter);
         root.addView(file);
         root.addView(webView);
+        Button soundPoolTest = new Button(this);
+        soundPoolTest.setText("Run SoundPool compatibility test");
+        soundPoolTest.setOnClickListener(v -> runSoundPoolCompatibilityProbe());
+        root.addView(soundPoolTest);
         setContentView(root);
         // Exercise the actual button listener in CI without requiring synthetic screen input.
         // This validates the listener and preference write/read path, not physical touch input.
@@ -100,9 +104,6 @@ public final class MainActivity extends Activity {
                 + "\nPreferences: " + (preferencesPassed ? "PASS" : "FAIL"));
         // Run on startup so CI verifies WebView without synthesising a user tap.
         testWebView(root);
-        if (getIntent().getBooleanExtra("droidbox.soundpool.test", false)) {
-            runSoundPoolCompatibilityProbe();
-        }
     }
 
     // Optional focused probe. CI can launch this same APK with the intent extra
