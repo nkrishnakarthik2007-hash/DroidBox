@@ -198,6 +198,24 @@ jobs:
           $env:LUNARIA_DUMP_DIR = $frames
           $env:LUNARIA_DUMP_FRAME = "0,60,120"
           $env:LUNARIA_COMP_SHOT_S = "0.000000001"
+
+          # The launcher normally discovers Edge/Chrome before starting Lunaria.
+          # This CI smoke test starts lunaria.exe directly, so provide the same host explicitly.
+          $pf86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $pf = $env:ProgramFiles
+          $local = $env:LOCALAPPDATA
+          $browserCandidates = @()
+          if ($pf86) { $browserCandidates += (Join-Path $pf86 'Microsoft\Edge\Application\msedge.exe') }
+          if ($pf) { $browserCandidates += (Join-Path $pf 'Microsoft\Edge\Application\msedge.exe') }
+          if ($local) { $browserCandidates += (Join-Path $local 'Microsoft\Edge\Application\msedge.exe') }
+          if ($pf86) { $browserCandidates += (Join-Path $pf86 'Google\Chrome\Application\chrome.exe') }
+          if ($pf) { $browserCandidates += (Join-Path $pf 'Google\Chrome\Application\chrome.exe') }
+          if ($local) { $browserCandidates += (Join-Path $local 'Google\Chrome\Application\chrome.exe') }
+          $browser = $browserCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $browser) { throw "No Edge or Chrome browser found for the Android WebView smoke test." }
+          $env:LUNARIA_WEB_ENGINE = "chrome"
+          $env:LUNARIA_WEB_BROWSER = $browser
+          Write-Host "Using Chromium WebView host: $browser"
           $psi = [System.Diagnostics.ProcessStartInfo]::new()
           $psi.FileName = $runtime.FullName
           $psi.WorkingDirectory = $runtime.Directory.FullName
