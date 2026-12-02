@@ -18,7 +18,7 @@ Set `ANDROID_SDK_ROOT` to the Android SDK directory.
 - `avds`: list configured Android Virtual Devices
 - `devices`: list ADB-connected devices
 - `wait <adb-serial>`: wait until the selected Android guest is ready
-- `start <avd-name>`: start an AVD with automatic acceleration and the boot animation disabled; normal AVD state persistence remains enabled
+- `start <avd-name>`: start an AVD in the background with automatic acceleration and the boot animation disabled; normal AVD state persistence remains enabled
 - `stop <adb-serial>`: stop an emulator
 - `install <adb-serial> <apk-path>`: install an APK
 - `launch <adb-serial> <package-name>`: launch the app's launcher activity
