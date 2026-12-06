@@ -474,7 +474,18 @@ public partial class MainWindow : Window
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                AppLog.Warning("Could not stop the app dis    private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
+                AppLog.Warning("Could not stop the app discovery process during shutdown: " + ex.Message);
+            }
+            finally
+            {
+                discoveryProcess.Dispose();
+            }
+        }
+
+        base.OnClosed(e);
+    }
+
+    private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_discoveryDownloadDirectory) || !Directory.Exists(_discoveryDownloadDirectory))
             return;
@@ -557,17 +568,8 @@ public partial class MainWindow : Window
             AppLog.Warning("Lunaria discovery download scan failed: " + ex.Message);
         }
     }
-leName(path)}");
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warning("Lunaria discovery download scan failed: " + ex.Message);
-        }
-    }
 
-private void DockHomeButton_Click(object sender, RoutedEventArgs e)
+    private void DockHomeButton_Click(object sender, RoutedEventArgs e)
     {
         AppLibraryList.SelectedItem = null;
         _selectedApkPath = null;
