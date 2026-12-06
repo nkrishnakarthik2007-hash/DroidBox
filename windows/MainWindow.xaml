@@ -26,6 +26,7 @@
        <Button Content="⌂   Home" Click="DockHomeButton_Click" Style="{StaticResource NavButton}" Background="#2F286B" BorderBrush="#4D81D4"/>
        <Button Content="▦   My applications" Click="ShowLibraryButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="＋   Add application" Click="SelectButton_Click" Style="{StaticResource NavButton}"/>
+       <Button Content="▤   Discover apps" Click="OpenDiscoverAppsButton_Click" Style="{StaticResource NavButton}"/>
        <Border Height="1" Background="#293750" Margin="8,18,8,17"/>
        <TextBlock Text="MANAGE" Foreground="#71819F" FontSize="9" FontWeight="Bold" Margin="10,0,0,9"/>
        <Button Content="◉   Runtime &amp; compatibility" Click="CheckRuntimeButton_Click" Style="{StaticResource NavButton}"/>
