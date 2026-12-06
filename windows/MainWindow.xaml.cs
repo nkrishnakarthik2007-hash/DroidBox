@@ -372,23 +372,43 @@ public partial class MainWindow : Window
             psi.ArgumentList.Add(dataRoot);
             psi.Environment["LUNARIA_CACHE_DIR"] = packageCache;
 
-            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            process.Exited += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            // Register the process before starting it so a very fast exit cannot
+            // race the Exited callback and leave the download monitor running.
+            if (_discoveryProcess is { HasExited: false })
             {
-                if (!ReferenceEquals(_discoveryProcess, process)) return;
-                _discoveryImportTimer?.Stop();
-                _discoveryProcess = null;
-                process.Dispose();
-                InspectStatus.Text = "Lunaria app discovery has closed. Download monitoring has stopped.";
-                AppLog.Info("Lunaria app discovery process exited; stopped its download monitor.");
-            }));
+                InspectStatus.Text = "Lunaria app discovery is already open.";
+                return;
+            }
+
+            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+            _discoveryProcess = process;
+            process.Exited += (_, _) =>
+            {
+                try
+                {
+                    if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (!ReferenceEquals(_discoveryProcess, process)) return;
+                        _discoveryImportTimer?.Stop();
+                        _discoveryProcess = null;
+                        process.Dispose();
+                        InspectStatus.Text = "Lunaria app discovery has closed. Download monitoring has stopped.";
+                        AppLog.Info("Lunaria app discovery process exited; stopped its download monitor.");
+                    }));
+                }
+                catch (InvalidOperationException)
+                {
+                    // The dashboard may be closing while the external process exits.
+                }
+            };
             if (!process.Start())
             {
+                _discoveryProcess = null;
                 process.Dispose();
                 InspectStatus.Text = "Windows could not open the app discovery window.";
                 return;
             }
-            _discoveryProcess = process;
             AppLog.Info($"Opened Lunaria app discovery launcher. PID={process.Id}.");
             StartDiscoveryImportMonitor(Path.Combine(packageCache, "downloads"));
             InspectStatus.Text = "App discovery opened in the Lunaria-powered runtime. Review app names and package IDs before installing.";
@@ -415,8 +435,28 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _discoveryImportTimer?.Stop();
-        _discoveryProcess?.Dispose();
+
+        // Do not leave the separately launched runtime running after its owner closes.
+        var discoveryProcess = _discoveryProcess;
         _discoveryProcess = null;
+        if (discoveryProcess is not null)
+        {
+            try
+            {
+                if (!discoveryProcess.HasExited)
+                    discoveryProcess.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                AppLog.Warning("Could not stop the app discovery process during shutdown: " + ex.Message);
+            }
+            finally
+            {
+                discoveryProcess.Dispose();
+            }
+        }
+
         base.OnClosed(e);
     }
 
