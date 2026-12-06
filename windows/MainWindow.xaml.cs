@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private string? _runtimePath;
     private Process? _activeRuntimeProcess;
     private DispatcherTimer? _discoveryImportTimer;
+    private Process? _discoveryProcess;
     private string? _discoveryDownloadDirectory;
     private DateTime _discoveryStartedUtc;
     private readonly HashSet<string> _discoveryImportedPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -371,12 +372,23 @@ public partial class MainWindow : Window
             psi.ArgumentList.Add(dataRoot);
             psi.Environment["LUNARIA_CACHE_DIR"] = packageCache;
 
-            var process = Process.Start(psi);
-            if (process is null)
+            var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
+            process.Exited += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
             {
+                if (!ReferenceEquals(_discoveryProcess, process)) return;
+                _discoveryImportTimer?.Stop();
+                _discoveryProcess = null;
+                process.Dispose();
+                InspectStatus.Text = "Lunaria app discovery has closed. Download monitoring has stopped.";
+                AppLog.Info("Lunaria app discovery process exited; stopped its download monitor.");
+            }));
+            if (!process.Start())
+            {
+                process.Dispose();
                 InspectStatus.Text = "Windows could not open the app discovery window.";
                 return;
             }
+            _discoveryProcess = process;
             AppLog.Info($"Opened Lunaria app discovery launcher. PID={process.Id}.");
             StartDiscoveryImportMonitor(Path.Combine(packageCache, "downloads"));
             InspectStatus.Text = "App discovery opened in the Lunaria-powered runtime. Review app names and package IDs before installing.";
@@ -398,6 +410,14 @@ public partial class MainWindow : Window
         _discoveryImportTimer.Tick += DiscoveryImportTimer_Tick;
         _discoveryImportTimer.Start();
         InspectStatus.Text = "Lunaria app discovery is open. DroidBox will add completed downloads to your library automatically.";
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _discoveryImportTimer?.Stop();
+        _discoveryProcess?.Dispose();
+        _discoveryProcess = null;
+        base.OnClosed(e);
     }
 
     private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
