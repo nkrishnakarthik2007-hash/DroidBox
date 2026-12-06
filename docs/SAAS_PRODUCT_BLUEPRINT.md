@@ -1,8 +1,8 @@
 # NKK DroidBox — SaaS Product Blueprint
 
-Status: architecture proposal with an initial Supabase cloud database provisioned; authentication, API endpoints, web console and production deployment are not yet implemented.
+Status: early development foundation. Supabase database, authenticated device-registration API, static web-console prototype and optional Windows account/metadata-sync source are implemented; live sign-in acceptance, entitlements, billing and production deployment remain outstanding.
 Created: 2026-12-06
-Branch: `feature/nkk-saas-product-foundation`
+Working branch: `feature/nkk-saas-product-foundation-clean` (PR #19; draft, not merged)
 
 ## 1. Product definition
 
@@ -131,9 +131,9 @@ This is an account-scoped foundation, not yet the full workspace/membership, sub
 
 1. The user chooses **Sign in** in DroidBox.
 2. DroidBox opens the system browser for an OAuth/OIDC authorisation-code flow with PKCE.
-3. The desktop receives a short-lived authorisation result through a loopback callback or an approved secure handoff.
-4. The desktop creates a device key pair. The private key is protected using Windows DPAPI; only the public key is registered with NKK Cloud.
-5. The API checks the account, plan, device limit and abuse controls.
+3. The desktop receives a short-lived authorisation result through a loopback callback using PKCE.
+4. Current prototype: the desktop stores a random per-installation registration identifier using Windows DPAPI. This is an identifier, not a cryptographic device key pair and not an entitlement-signing key. A future activation design must replace or extend it with a device key pair and proof-of-possession protocol before paid entitlements are issued.
+5. The future API checks the account, plan, device limit and abuse controls. These checks are not yet implemented.
 6. The API issues a short-lived, signed entitlement containing a workspace subject, device-key binding, feature set, issue time, expiry and token version.
 7. DroidBox verifies the signature locally before enabling paid features.
 8. The desktop refreshes the entitlement periodically. A proposed initial offline grace window is seven days, subject to product/legal review and abuse testing.
@@ -173,34 +173,40 @@ Paid features must be valuable cloud/account features, not artificial restrictio
 
 ## 9. Delivery roadmap and acceptance gates
 
-### Phase 0 — Product foundation (this change)
+### Phase 0 — Product foundation (documented)
 
 - Record the product boundary and local-first SaaS architecture.
 - Define security and privacy requirements.
 - Keep existing runtime and stable release untouched.
 
-### Phase 1 — Cloud foundation
+**Status:** product boundary and initial architecture are documented.
 
-- Choose and provision the cloud project under the user's account.
-- Configure authentication, database migrations, secrets and separate development/production environments.
-- Implement account, workspace, device and entitlement APIs.
+### Phase 1 — Cloud foundation (in progress)
+
+- Provision the development project and apply the account-scoped schema.
+- Add automatic profile creation and timestamp triggers.
+- Deploy authenticated device registration.
+- Add the static web-console prototype and Windows account integration.
+- Add optional, manual app-metadata sync with explicit consent.
+- Configure the Auth redirect URL and trusted email delivery; run live sign-in/device/sync acceptance tests.
+- Implement workspace, membership, plan, subscription and entitlement APIs in a separate reviewed step.
 - Add automated tenant-isolation and authorisation tests.
 
-**Gate:** no desktop integration until API security tests pass.
+**Gate:** no paid activation or public launch until API security tests, signed entitlement design and tenant-isolation tests pass.
 
-### Phase 2 — Web Console
+### Phase 2 — Web Console (prototype started)
 
-- Sign-in, account overview, plan display and device list.
-- Device rename/revoke.
-- Hosted billing portal integration.
+- Sign-in, account overview and registered device list.
+- Device removal (deletes the registration row; it is not yet a licence revocation mechanism).
 - Privacy and sync controls.
+- Next: plan display, device rename/revoke semantics and hosted billing portal integration.
 
 **Gate:** verify that one account cannot read or modify another account's records.
 
-### Phase 3 — Desktop integration
+### Phase 3 — Desktop integration (account prototype started)
 
-- Sign-in handoff, device key generation and activation.
-- Signed entitlement verification and refresh.
+- Sign-in handoff, DPAPI-protected session storage and registration identifier are implemented in source.
+- Next: device key generation/proof-of-possession, activation API and signed entitlement verification/refresh.
 - Offline grace and clear expired/revoked states.
 - Keep the runtime launch path working when the cloud is unavailable within the documented grace policy.
 
