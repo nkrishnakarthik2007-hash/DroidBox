@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 
 namespace DroidBox.Windows.Cloud;
 
@@ -15,6 +16,12 @@ namespace DroidBox.Windows.Cloud;
 /// Minimal desktop client for the NKK DroidBox cloud development project.
 /// Only the publishable key is embedded; no server-side secret is shipped.
 /// </summary>
+public sealed record CloudAppMetadata(
+    string PackageName,
+    string DisplayName,
+    string? VersionName,
+    long? VersionCode);
+
 public sealed class DroidBoxCloudClient
 {
     public const string ProjectUrl = "https://tidusbmdistrensvszep.supabase.co";
@@ -37,6 +44,7 @@ public sealed class DroidBoxCloudClient
         public long ExpiresAtUnix { get; set; }
         public string? UserId { get; set; }
         public string? Email { get; set; }
+        public string? DeviceId { get; set; }
         public string DeviceKey { get; set; } = "";
     }
 
@@ -52,6 +60,16 @@ public sealed class DroidBoxCloudClient
     {
         [JsonPropertyName("id")] public string? Id { get; set; }
         [JsonPropertyName("email")] public string? Email { get; set; }
+    }
+
+    private sealed class DeviceRegistrationResponse
+    {
+        [JsonPropertyName("device")] public RegisteredDevice? Device { get; set; }
+    }
+
+    private sealed class RegisteredDevice
+    {
+        [JsonPropertyName("id")] public string? Id { get; set; }
     }
 
     public async Task<string> SignInWithMagicLinkAsync(
@@ -108,6 +126,8 @@ public sealed class DroidBoxCloudClient
             throw new InvalidOperationException("Supabase returned an incomplete sign-in session.");
 
         var saved = LoadState();
+        if (!string.Equals(saved.UserId, token.User.Id, StringComparison.OrdinalIgnoreCase))
+            saved.DeviceId = null;
         saved.AccessToken = token.AccessToken;
         saved.RefreshToken = token.RefreshToken;
         saved.ExpiresAtUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + Math.Max(60, token.ExpiresIn);
@@ -147,7 +167,7 @@ public sealed class DroidBoxCloudClient
         return state.Email;
     }
 
-    public async Task RegisterCurrentDeviceAsync(CancellationToken cancellationToken = default)
+    public async Task<string> RegisterCurrentDeviceAsync(CancellationToken cancellationToken = default)
     {
         var state = LoadState();
         await EnsureFreshSessionAsync(state, cancellationToken);
@@ -172,7 +192,135 @@ public sealed class DroidBoxCloudClient
         }, options: JsonOptions);
 
         using var response = await Http.SendAsync(request, cancellationToken);
+        var registration = await ReadSuccessAsync<DeviceRegistrationResponse>(response, cancellationToken);
+        var deviceId = registration.Device?.Id;
+        if (string.IsNullOrWhiteSpace(deviceId))
+            throw new InvalidOperationException("The cloud service did not return a registered device ID.");
+
+        state.DeviceId = deviceId;
+        SaveState(state);
+        return deviceId;
+    }
+
+    public async Task<bool> GetAppMetadataSyncEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        var state = LoadState();
+        await EnsureFreshSessionAsync(state, cancellationToken);
+        if (string.IsNullOrWhiteSpace(state.AccessToken) || string.IsNullOrWhiteSpace(state.UserId))
+            return false;
+
+        var preferences = await GetUserPreferencesAsync(state, cancellationToken);
+        return preferences["app_metadata_sync_enabled"] is JsonValue value &&
+               value.TryGetValue<bool>(out var enabled) && enabled;
+    }
+
+    public async Task SetAppMetadataSyncEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
+    {
+        var state = LoadState();
+        await EnsureFreshSessionAsync(state, cancellationToken);
+        if (string.IsNullOrWhiteSpace(state.AccessToken) || string.IsNullOrWhiteSpace(state.UserId))
+            throw new InvalidOperationException("Sign in to your DroidBox account first.");
+
+        var preferences = await GetUserPreferencesAsync(state, cancellationToken);
+        preferences["app_metadata_sync_enabled"] = enabled;
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"{ProjectUrl}/rest/v1/user_preferences?on_conflict=user_id");
+        AddAuthHeaders(request, state.AccessToken);
+        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+        request.Content = JsonContent.Create(new
+        {
+            user_id = state.UserId,
+            preferences,
+            updated_at = DateTimeOffset.UtcNow
+        }, options: JsonOptions);
+
+        using var response = await Http.SendAsync(request, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task<int> SyncAppLibraryMetadataAsync(
+        IReadOnlyCollection<CloudAppMetadata> localApps,
+        CancellationToken cancellationToken = default)
+    {
+        var state = LoadState();
+        await EnsureFreshSessionAsync(state, cancellationToken);
+        if (string.IsNullOrWhiteSpace(state.AccessToken) || string.IsNullOrWhiteSpace(state.UserId))
+            throw new InvalidOperationException("Sign in to your DroidBox account first.");
+
+        var preferences = await GetUserPreferencesAsync(state, cancellationToken);
+        var enabled = preferences["app_metadata_sync_enabled"] is JsonValue value &&
+                      value.TryGetValue<bool>(out var syncEnabled) && syncEnabled;
+        if (!enabled)
+            throw new InvalidOperationException("App metadata sync is off. Enable and save the setting first.");
+
+        var usableApps = localApps
+            .Where(app => !string.IsNullOrWhiteSpace(app.PackageName) && app.PackageName.Length <= 255)
+            .GroupBy(app => app.PackageName.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.OrderByDescending(app => app.VersionCode ?? 0).First())
+            .ToList();
+        if (usableApps.Count == 0)
+            return 0;
+
+        // Refresh the registration so a device removed from the web console is recreated safely.
+        var deviceId = await RegisterCurrentDeviceAsync(cancellationToken);
+        state = LoadState();
+
+        var rows = usableApps.Select(app => new
+        {
+            id = CreateStableMetadataId(deviceId, app.PackageName),
+            user_id = state.UserId,
+            device_id = deviceId,
+            package_name = app.PackageName.Trim(),
+            display_name = Limit(app.DisplayName, 160),
+            version_name = Limit(app.VersionName, 80),
+            version_code = app.VersionCode,
+            source = "local_import",
+            updated_at = DateTimeOffset.UtcNow
+        }).ToArray();
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, $"{ProjectUrl}/rest/v1/app_library?on_conflict=id");
+        AddAuthHeaders(request, state.AccessToken ?? throw new InvalidOperationException("Sign in again to sync app metadata."));
+        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+        request.Content = JsonContent.Create(rows, options: JsonOptions);
+
+        using var response = await Http.SendAsync(request, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        return rows.Length;
+    }
+
+    private static async Task<JsonObject> GetUserPreferencesAsync(
+        PersistedState state,
+        CancellationToken cancellationToken)
+    {
+        var userId = state.UserId ?? throw new InvalidOperationException("Sign in to your DroidBox account first.");
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"{ProjectUrl}/rest/v1/user_preferences?select=preferences&user_id=eq.{Uri.EscapeDataString(userId)}");
+        AddAuthHeaders(request, state.AccessToken ?? throw new InvalidOperationException("Sign in to your DroidBox account first."));
+        using var response = await Http.SendAsync(request, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        if (document.RootElement.ValueKind == JsonValueKind.Array &&
+            document.RootElement.GetArrayLength() > 0 &&
+            document.RootElement[0].TryGetProperty("preferences", out var preferenceValue) &&
+            preferenceValue.ValueKind == JsonValueKind.Object)
+        {
+            return JsonNode.Parse(preferenceValue.GetRawText()) as JsonObject ?? new JsonObject();
+        }
+        return new JsonObject();
+    }
+
+    private static string Limit(string? value, int maximum) =>
+        string.IsNullOrWhiteSpace(value) ? "" : value.Trim()[..Math.Min(value.Trim().Length, maximum)];
+
+    private static Guid CreateStableMetadataId(string deviceId, string packageName)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"{deviceId}:{packageName.Trim().ToLowerInvariant()}"));
+        return new Guid(bytes.AsSpan(0, 16));
     }
 
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
@@ -377,6 +525,7 @@ public sealed class DroidBoxCloudClient
         state.ExpiresAtUnix = 0;
         state.UserId = null;
         state.Email = null;
+        state.DeviceId = null;
     }
 
     private static string Base64Url(byte[] value) =>
