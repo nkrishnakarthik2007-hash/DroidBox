@@ -245,7 +245,10 @@ async function boot() {
     session = nextSession;
     if (session) {
       showSignedIn();
-      loadDashboard().catch(() => window.alert("Could not load your cloud data."));
+      // Defer data requests until after the Auth state-change callback has returned.
+      window.setTimeout(() => {
+        if (session) loadDashboard().catch(() => window.alert("Could not load your cloud data."));
+      }, 0);
     } else {
       $("auth-screen").classList.add("show");
       $("dashboard").style.display = "none";
