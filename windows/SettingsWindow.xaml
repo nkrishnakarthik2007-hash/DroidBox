@@ -4,6 +4,17 @@
         Title="DroidBox Settings" Width="720" Height="650" MinWidth="620" MinHeight="560"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
         Background="#090D18" Foreground="#F4F6FF">
+    <Window.Resources>
+        <Style x:Key="QuietButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#DCE3F5"/>
+            <Setter Property="Background" Value="#263149"/>
+            <Setter Property="BorderBrush" Value="#43516D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Window.Resources>
     <Grid Margin="28">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel Margin="0,0,0,22">
