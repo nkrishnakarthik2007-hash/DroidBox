@@ -36,7 +36,7 @@ See [diagnostic reporting details](docs/DIAGNOSTIC-REPORTING.md).
 
 ## App discovery
 
-DroidBox's **Discover apps** entry opens the app-discovery launcher supplied by Project Lunaria, sharing the same persistent runtime data and package cache as normal launches. Lunaria currently documents app discovery through APKPure search; check the package ID and publisher before downloading. The Amazon Appstore Windows integration is discontinued, so DroidBox does not pretend to provide that retired Windows service.
+DroidBox's **Discover apps** entry opens the app-discovery launcher supplied by Project Lunaria, sharing the same persistent runtime data and package cache as normal launches. DroidBox watches Lunaria's `downloads` cache folder and automatically imports completed APK/XAPK/APKM/APKS/AAB downloads into its own app library without launching them. Lunaria currently documents app discovery through APKPure search; check the package ID and publisher before downloading. The Amazon Appstore Windows integration is discontinued, so DroidBox does not pretend to provide that retired Windows service.
 
 ## Runtime and open-source acknowledgements
 
