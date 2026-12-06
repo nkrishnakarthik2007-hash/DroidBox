@@ -31,6 +31,7 @@ public partial class MainWindow : Window
     private string? _discoveryDownloadDirectory;
     private DateTime _discoveryStartedUtc;
     private readonly HashSet<string> _discoveryImportedPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (long Length, DateTime LastWriteUtc, int StableScans)> _discoveryPendingFiles = new(StringComparer.OrdinalIgnoreCase);
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
     private bool _isFullscreen;
@@ -447,6 +448,7 @@ public partial class MainWindow : Window
     {
         _discoveryDownloadDirectory = downloadDirectory;
         _discoveryStartedUtc = DateTime.UtcNow;
+        _discoveryPendingFiles.Clear();
         Directory.CreateDirectory(downloadDirectory);
         _discoveryImportTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _discoveryImportTimer.Tick -= DiscoveryImportTimer_Tick;
@@ -472,18 +474,7 @@ public partial class MainWindow : Window
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception ex)
             {
-                AppLog.Warning("Could not stop the app discovery process during shutdown: " + ex.Message);
-            }
-            finally
-            {
-                discoveryProcess.Dispose();
-            }
-        }
-
-        base.OnClosed(e);
-    }
-
-    private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
+                AppLog.Warning("Could not stop the app dis    private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_discoveryDownloadDirectory) || !Directory.Exists(_discoveryDownloadDirectory))
             return;
@@ -496,31 +487,77 @@ public partial class MainWindow : Window
                     continue;
 
                 // Ignore packages left behind by earlier discovery sessions.
-                // A small tolerance avoids missing a file written at session startup.
                 if (File.GetLastWriteTimeUtc(path) < _discoveryStartedUtc.AddSeconds(-2))
+                {
+                    _discoveryPendingFiles.Remove(path);
                     continue;
+                }
 
                 try
                 {
-                    // APKPure downloads may still be in progress. Only import a file
-                    // when it can be opened exclusively and has non-zero content.
-                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
-                    if (stream.Length == 0)
+                    // Require the file to be unlocked and unchanged across two timer
+                    // intervals. An idle/pause in a download must not look complete.
+                    long length;
+                    DateTime lastWriteUtc;
+                    using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+                    {
+                        length = stream.Length;
+                        lastWriteUtc = File.GetLastWriteTimeUtc(path);
+                    }
+
+                    if (length == 0)
+                    {
+                        _discoveryPendingFiles.Remove(path);
                         continue;
+                    }
+
+                    if (_discoveryPendingFiles.TryGetValue(path, out var previous)
+                        && previous.Length == length
+                        && previous.LastWriteUtc == lastWriteUtc)
+                    {
+                        var stableScans = previous.StableScans + 1;
+                        _discoveryPendingFiles[path] = (length, lastWriteUtc, stableScans);
+                        if (stableScans < 2)
+                            continue;
+                    }
+                    else
+                    {
+                        _discoveryPendingFiles[path] = (length, lastWriteUtc, 0);
+                        continue;
+                    }
                 }
                 catch (IOException)
                 {
+                    _discoveryPendingFiles.Remove(path);
                     continue;
                 }
                 catch (UnauthorizedAccessException)
                 {
+                    _discoveryPendingFiles.Remove(path);
                     continue;
                 }
 
                 if (ShowSelected(path))
                 {
                     _discoveryImportedPaths.Add(path);
-                    AppLog.Info($"Imported completed Lunaria discovery download into DroidBox library: {Path.GetFileName(path)}");
+                    _discoveryPendingFiles.Remove(path);
+                    AppLog.Info($"Imported stable Lunaria discovery download into DroidBox library: {Path.GetFileName(path)}");
+                }
+            }
+
+            // Remove stale observations for files that were renamed or deleted.
+            foreach (var pendingPath in _discoveryPendingFiles.Keys.ToArray())
+            {
+                if (!File.Exists(pendingPath))
+                    _discoveryPendingFiles.Remove(pendingPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warning("Lunaria discovery download scan failed: " + ex.Message);
+        }
+    }
+leName(path)}");
                 }
             }
         }
