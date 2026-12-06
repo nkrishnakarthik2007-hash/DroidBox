@@ -71,8 +71,9 @@ public sealed class DroidBoxCloudClient
 
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
         var challenge = Base64Url(SHA256.HashData(Encoding.UTF8.GetBytes(verifier)));
-        var state = Base64Url(RandomNumberGenerator.GetBytes(24));
-
+        // The PKCE verifier binds the returned authorization code to this desktop sign-in attempt.
+        // Do not put a random state query parameter on redirect_to: Supabase redirect allow-lists
+        // must match the configured callback URI, and the PKCE verifier already prevents code injection.
         var endpoint = $"{ProjectUrl}/auth/v1/otp?redirect_to={Uri.EscapeDataString(RedirectUri)}";
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
         request.Headers.TryAddWithoutValidation("apikey", PublishableKey);
@@ -88,7 +89,7 @@ public sealed class DroidBoxCloudClient
         await EnsureSuccessAsync(response, timeout.Token);
 
         status?.Invoke("Magic link sent. Open it on this Windows PC; waiting for the secure callback…");
-        var authCode = await WaitForAuthCodeAsync(listener, state, timeout.Token);
+        var authCode = await WaitForAuthCodeAsync(listener, timeout.Token);
 
         using var exchange = new HttpRequestMessage(
             HttpMethod.Post, $"{ProjectUrl}/auth/v1/token?grant_type=pkce");
@@ -232,7 +233,6 @@ public sealed class DroidBoxCloudClient
 
     private static async Task<string> WaitForAuthCodeAsync(
         TcpListener listener,
-        string expectedState,
         CancellationToken cancellationToken)
     {
         while (true)
@@ -269,15 +269,6 @@ public sealed class DroidBoxCloudClient
             {
                 await WriteBrowserResponseAsync(stream, 400, "DroidBox sign-in was not completed. You can close this tab.");
                 throw new InvalidOperationException("The sign-in provider did not complete authentication.");
-            }
-
-            if (!query.TryGetValue("state", out var returnedState) ||
-                !CryptographicOperations.FixedTimeEquals(
-                    Encoding.UTF8.GetBytes(returnedState),
-                    Encoding.UTF8.GetBytes(expectedState)))
-            {
-                await WriteBrowserResponseAsync(stream, 400, "Sign-in verification failed. Return to DroidBox and try again.");
-                continue;
             }
 
             if (!query.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code))
