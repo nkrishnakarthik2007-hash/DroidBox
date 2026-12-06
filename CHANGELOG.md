@@ -4,6 +4,10 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ## [Unreleased]
 
+### Settings
+- Add a dedicated runtime settings window with direct access to the bundled runtime, persistent app-data directory, package cache and runtime configuration file.
+
+
 ### App discovery
 - Add a Discover apps entry that opens Lunaria's built-in app-discovery launcher using DroidBox's existing persistent runtime data and cache.
 - Document that discovery currently uses APKPure search and that the discontinued Amazon Appstore for Windows is not presented as an available service.
