@@ -25,7 +25,7 @@
     <TextBlock Text="What DroidBox is designed for" FontSize="14" FontWeight="Bold" Margin="0,18,0,7"/>
     <TextBlock Text="• Keep Android packages in one local library\n• Inspect APK package information before launch\n• Launch supported apps through the bundled Android runtime\n• Keep app files, settings and runtime data on this PC across updates\n• Collect readable diagnostic information when something fails" TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="11" LineHeight="19"/>
     <TextBlock Text="Open-source acknowledgements" FontSize="14" FontWeight="Bold" Margin="0,18,0,7"/>
-    <TextBlock Text="The Android runtime is based on Project Lunaria. DroidBox retains upstream licence notices and attribution. Project Lunaria is a separate open-source project; its authors do not endorse DroidBox." TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="11" LineHeight="18"/>
+    <TextBlock Text="Built with help from Project Lunaria. DroidBox integrates and adapts the Lunaria Android runtime as its execution foundation while NKK develops the Windows launcher, integration, packaging, diagnostics and product experience. Project Lunaria is licensed under MPL-2.0; its original copyright, attribution and licence notices are retained. Its authors do not endorse DroidBox." TextWrapping="Wrap" Foreground="#B8C4DD" FontSize="11" LineHeight="18"/>
     <TextBlock Text="DroidBox is experimental. Android API coverage and app compatibility vary; not every APK is guaranteed to work. Only install APKs you trust." TextWrapping="Wrap" Foreground="#E5C98A" FontSize="10" Margin="0,12,0,0"/>
    </StackPanel>
   </ScrollViewer>
