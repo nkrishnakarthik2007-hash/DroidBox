@@ -2,7 +2,7 @@
 
 All notable DroidBox changes are documented here. New changes must be added at the top of the Unreleased section.
 
-128## [Unreleased]
+## [Unreleased]
 
 ### Fixed
 - Show the installed Velopack package version in the update status instead of the .NET assembly version, which can differ from the published release version.
@@ -29,7 +29,7 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ### Runtime
 - Detect installed Microsoft Edge or Google Chrome and pass the browser executable to Lunaria's WebView bridge, avoiding reliance on Chrome-only executable names. Physical WebView rendering still requires runtime verification.
-- Add a pinned source-built Lunaria Windows x64 pipeline and an Android JNI varargs regression probe. The integrated Windows CI smoke test now reaches Activity `onResume` and captures a visible non-black compositor frame; physical Windows 11 laptop verification remains pending.
+- Add a pinned source-built Lunaria Windows x64 pipeline and an Android JNI varargs regression probe. The integrated Windows CI smoke test passed on commit `e44620e`: it reaches Activity `onResume` and captures a visible non-black compositor frame. Physical Windows 11 laptop verification and testing with the original Sai Sathwika APK remain pending.
 
 ### Changed
 - Rebranded the Windows launcher surface as **DroidBox** and added the footer attribution **Made with ♥ by NKK**.
