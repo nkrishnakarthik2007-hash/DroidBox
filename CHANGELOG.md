@@ -24,6 +24,7 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 
 ### Runtime
+- Detect installed Microsoft Edge or Google Chrome and pass the browser executable to Lunaria's WebView bridge, avoiding reliance on Chrome-only executable names. Physical WebView rendering still requires runtime verification.
 - Add a pinned source-built Lunaria Windows x64 pipeline and an Android JNI varargs regression probe. The integrated Windows CI smoke test now reaches Activity `onResume` and captures a visible non-black compositor frame; physical Windows 11 laptop verification remains pending.
 
 ### Changed
