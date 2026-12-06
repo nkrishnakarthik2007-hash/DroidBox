@@ -73,6 +73,10 @@ The function currently does not enforce plan-based device limits. That must be a
 - Edge Function deployment status is `ACTIVE` with JWT verification enabled.
 - A live signed-in function request has not yet been smoke-tested because no test account has been created.
 
+## Manual acceptance testing
+
+Follow [the cloud acceptance checklist](../docs/CLOUD_ACCEPTANCE_CHECKLIST.md) to configure the development Auth project and test desktop sign-in, device registration, explicit metadata sync, account isolation and local-first behaviour. These real-account/browser tests are still pending.
+
 ## Windows desktop account connection
 
 The WPF application now includes a **Cloud account** window and a native Supabase Auth client.
