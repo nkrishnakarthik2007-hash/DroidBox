@@ -331,7 +331,58 @@ public partial class MainWindow : Window
         about.ShowDialog();
     }
 
-    private void DockHomeButton_Click(object sender, RoutedEventArgs e)
+        private void OpenDiscoverAppsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
+        {
+            MessageBox.Show("The Lunaria-powered Android runtime is not available in this DroidBox build.", "DroidBox app discovery", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+            var legacyDataRoot = Path.Combine(userDataRoot, "LunariaData");
+            var legacyCache = Path.Combine(userDataRoot, "LunariaCache");
+            var legacyConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            // Share the same persistent package/profile store used by normal app launches.
+            var dataRoot = Directory.Exists(legacyDataRoot) ? legacyDataRoot : Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var packageCache = Directory.Exists(legacyCache) ? legacyCache : Path.Combine(userDataRoot, "DroidBoxRuntimeCache");
+            var runtimeConfig = File.Exists(legacyConfig) ? legacyConfig : Path.Combine(userDataRoot, "droidbox-runtime.conf");
+            Directory.CreateDirectory(userDataRoot);
+            Directory.CreateDirectory(dataRoot);
+            Directory.CreateDirectory(packageCache);
+            if (!File.Exists(runtimeConfig)) File.WriteAllText(runtimeConfig, "# DroidBox persistent runtime settings" + Environment.NewLine);
+
+            var psi = new ProcessStartInfo(_runtimePath)
+            {
+                WorkingDirectory = Path.GetDirectoryName(_runtimePath) ?? AppContext.BaseDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = false
+            };
+            psi.ArgumentList.Add("--config");
+            psi.ArgumentList.Add(runtimeConfig);
+            psi.ArgumentList.Add("--data-root");
+            psi.ArgumentList.Add(dataRoot);
+            psi.Environment["LUNARIA_CACHE_DIR"] = packageCache;
+
+            var process = Process.Start(psi);
+            if (process is null)
+            {
+                InspectStatus.Text = "Windows could not open the app discovery window.";
+                return;
+            }
+            AppLog.Info($"Opened Lunaria app discovery launcher. PID={process.Id}.");
+            InspectStatus.Text = "App discovery opened in the Lunaria-powered runtime. Review app names and package IDs before installing.";
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Could not open the Lunaria app discovery launcher.", ex);
+            MessageBox.Show(ex.Message, "DroidBox app discovery", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+private void DockHomeButton_Click(object sender, RoutedEventArgs e)
     {
         AppLibraryList.SelectedItem = null;
         _selectedApkPath = null;
