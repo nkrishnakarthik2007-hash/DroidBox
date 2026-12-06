@@ -32,6 +32,7 @@
        <Button Content="◉   Runtime &amp; compatibility" Click="CheckRuntimeButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="≡   Diagnostics &amp; logs" Click="OpenRuntimeLogsButton_Click" Style="{StaticResource NavButton}"/>
        <Button Content="⚙   Settings" Click="OpenSettingsButton_Click" Style="{StaticResource NavButton}"/>
+       <Button Content="☁   Cloud account" Click="CloudAccountButton_Click" Style="{StaticResource NavButton}"/>
       </StackPanel>
       <StackPanel DockPanel.Dock="Bottom">
        <Border Background="#17243A" BorderBrush="#30425F" BorderThickness="1" CornerRadius="13" Padding="12" Margin="0,0,0,12">
