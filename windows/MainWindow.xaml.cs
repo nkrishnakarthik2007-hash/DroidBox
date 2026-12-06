@@ -17,6 +17,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json.Serialization;
 using System.Windows.Threading;
+using DroidBox.Windows.Cloud;
 using Velopack;
 using Velopack.Sources;
 namespace DroidBox.Windows;
@@ -333,7 +334,15 @@ public partial class MainWindow : Window
 
     private void CloudAccountButton_Click(object sender, RoutedEventArgs e)
     {
-        var account = new CloudAccountWindow { Owner = this };
+        var metadata = _apps
+            .Where(app => !string.IsNullOrWhiteSpace(app.PackageName))
+            .Select(app => new CloudAppMetadata(
+                app.PackageName,
+                app.DisplayName,
+                app.VersionName,
+                app.VersionCode))
+            .ToList();
+        var account = new CloudAccountWindow(metadata) { Owner = this };
         account.ShowDialog();
     }
 
@@ -434,6 +443,9 @@ public partial class MainWindow : Window
         public string Id { get; set; } = "";
         public string DisplayName { get; set; } = "";
         public string PackageSummary { get; set; } = "";
+        public string PackageName { get; set; } = "";
+        public string? VersionName { get; set; }
+        public long? VersionCode { get; set; }
         public string ApkPath { get; set; } = "";
         public string OriginalPath { get; set; } = "";
         public string? IconPath { get; set; }
@@ -553,6 +565,10 @@ public partial class MainWindow : Window
             var package = Read("package");
             var appLabel = Read("application_label");
             var version = Read("version_name");
+            var versionCodeText = Read("version_code");
+            long? versionCode = long.TryParse(versionCodeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedVersionCode)
+                ? parsedVersionCode
+                : null;
             var minSdk = Read("min_sdk");
             var targetSdk = Read("target_sdk");
             var permissions = data.TryGetProperty("permissions", out var p) && p.ValueKind == JsonValueKind.Array ? p.GetArrayLength() : 0;
@@ -562,6 +578,9 @@ public partial class MainWindow : Window
             if (AppLibraryList.SelectedItem is ApkLibraryEntry selectedEntry && string.Equals(selectedEntry.ApkPath, apkPath, StringComparison.OrdinalIgnoreCase))
             {
                 selectedEntry.PackageSummary = package;
+                selectedEntry.PackageName = package == "—" ? "" : package;
+                selectedEntry.VersionName = version == "—" ? null : version;
+                selectedEntry.VersionCode = versionCode;
                 if (appLabel != "—" && !appLabel.StartsWith("@", StringComparison.Ordinal))
                     selectedEntry.DisplayName = appLabel;
                 SelectedAppTitle.Text = selectedEntry.DisplayName;
