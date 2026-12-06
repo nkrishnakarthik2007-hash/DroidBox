@@ -183,7 +183,7 @@ async function loadDashboard() {
 }
 
 async function removeDevice(device) {
-  if (!supabase || !session || !window.confirm(`Remove ${device.device_name || "this device"} from your account? This does not uninstall anything on the PC.`)) return;
+  if (!supabase || !session || !window.confirm(`Remove ${device.device_name || "this device"} from your account? This also deletes the app metadata synced from this device. It does not uninstall apps or delete local files on the PC.`)) return;
   const { error } = await supabase.from("devices").delete().eq("id", device.id);
   if (error) {
     window.alert("Could not remove this device. Please try again.");
