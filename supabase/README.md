@@ -22,13 +22,16 @@ The deployed account-scoped schema contains:
 
 Every table has RLS enabled. Policies scope rows to the authenticated user's `auth.uid()`. Anonymous table privileges are revoked; authenticated users have the table privileges needed for their own rows. Device references in `app_library` are constrained to a device owned by the same user.
 
+The deployed Auth triggers automatically create a private profile row after signup and maintain `updated_at` on mutable metadata tables. The signup trigger uses a narrowly scoped `SECURITY DEFINER` function with an empty `search_path`; direct execution privileges are revoked from client roles.
+
 The Supabase migration ledger currently reports:
 
 - `20261206155035_droidbox_cloud_foundation`
 - `20261206155049_index_device_owner_reference`
 - `20261206155101_restrict_cloud_tables_to_authenticated`
+- `20261206155512_auth_profile_and_updated_at_triggers`
 
-The TypeScript schema is generated from the deployed database in [types/database.types.ts](./types/database.types.ts). Before treating this backend as reproducible from a clean environment, pull/export the hosted migration SQL into the repository using the Supabase CLI and review it.
+The TypeScript schema is generated from the deployed database in [types/database.types.ts](./types/database.types.ts). The corresponding SQL migrations are tracked in [migrations/](./migrations/).
 
 ## Device registration endpoint
 
@@ -67,3 +70,27 @@ The function currently does not enforce plan-based device limits. That must be a
 - Supabase Security Advisor currently reports no findings.
 - Edge Function deployment status is `ACTIVE` with JWT verification enabled.
 - A live signed-in function request has not yet been smoke-tested because no test account has been created.
+
+## Windows desktop account connection
+
+The WPF application now includes a **Cloud account** window and a native Supabase Auth client.
+
+Before testing sign-in, open Supabase Dashboard → Authentication → URL Configuration and add this exact redirect URL:
+
+```
+http://127.0.0.1:43761/auth/callback/
+```
+
+Keep the default Supabase magic-link confirmation URL template (the template using `{{ .ConfirmationURL }}`) so the browser returns to the configured callback with the PKCE authorization code. Configure a trusted SMTP provider before sending sign-in emails to real users; the default email sender is for development/testing.
+
+Sign-in steps:
+
+1. Open DroidBox → Cloud account.
+2. Enter your email and choose **Send sign-in link**.
+3. Open the email link in a browser on the same Windows PC.
+4. The browser returns to the local DroidBox callback, and the app exchanges the one-time code using its in-memory PKCE verifier.
+5. DroidBox registers this Windows installation using the authenticated `register-device` Edge Function.
+
+The desktop client stores its refresh/access tokens and random installation key in a DPAPI-protected file under `%LOCALAPPDATA%\\DroidBox\\cloud-session.bin`, scoped to the current Windows user. Only the public publishable key is embedded in the application. The fixed callback listener binds to loopback only and runs for at most five minutes per sign-in attempt.
+
+This first integration is development-only. It does not yet sync app-library metadata, enforce device-plan limits, issue signed entitlements, or gate local runtime usage. Local Android app execution remains independent of sign-in and network availability.
