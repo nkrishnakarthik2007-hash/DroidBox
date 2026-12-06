@@ -49,8 +49,7 @@ public partial class MainWindow : Window
             var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
             int dark = 1, rounded = 2;
             _ = DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
-            // Keep native dark title-bar styling, but deliberately avoid Mica/acrylic
-            // backdrops so the launcher remains fully opaque on older Windows PCs.
+            // No Mica/acrylic backdrop: keep every DroidBox surface opaque.
             _ = DwmSetWindowAttribute(handle, 33, ref rounded, sizeof(int));
         }
         catch { /* Native window effects are optional; keep the app usable on older Windows builds. */ }
@@ -71,6 +70,12 @@ public partial class MainWindow : Window
         bitmap.Render(visual);
         bitmap.Freeze();
         return bitmap;
+    }
+
+    private void AboutButton_Click(object sender, RoutedEventArgs e)
+    {
+        var about = new AboutWindow(_runtimePath) { Owner = this };
+        about.ShowDialog();
     }
 
     private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -154,14 +159,15 @@ public partial class MainWindow : Window
         LoadAppLibrary();
         AppLog.Info("Loading runtime settings.");
         LoadRuntimeSettings();
+        RefreshOverviewCards();
         AppLog.Info("Launcher constructor completed.");
-        Loaded += async (_, _) => await CheckForUpdatesAsync(showNoUpdates: false);
+        Loaded += async (_, _) => await CheckForUpdatesAsync();
     }
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
-        => await CheckForUpdatesAsync(showNoUpdates: true);
+        => await CheckForUpdatesAsync();
 
-    private async Task CheckForUpdatesAsync(bool showNoUpdates)
+    private async Task CheckForUpdatesAsync()
     {
         if (_updateCheckRunning) return;
         _updateCheckRunning = true;
@@ -172,9 +178,7 @@ public partial class MainWindow : Window
 
             if (!_updateManager.IsInstalled)
             {
-                UpdateStatusText.Text = "Automatic updates activate after installing DroidBox Setup.";
-                if (showNoUpdates)
-                    MessageBox.Show("This is a portable preview. Install DroidBox using the Setup installer from GitHub Releases to enable automatic updates.", "DroidBox updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                UpdateStatusText.Text = "Portable build · automatic updates are available in the Setup installation.";
                 return;
             }
 
@@ -182,9 +186,8 @@ public partial class MainWindow : Window
             var update = await _updateManager.CheckForUpdatesAsync();
             if (update is null)
             {
-                UpdateStatusText.Text = "DroidBox is up to date.";
-                if (showNoUpdates)
-                    MessageBox.Show("You're using the latest DroidBox version.", "DroidBox updates", MessageBoxButton.OK, MessageBoxImage.Information);
+                var currentVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "current version";
+                UpdateStatusText.Text = $"You're up to date · v{currentVersion} · checked just now";
                 return;
             }
 
@@ -209,9 +212,19 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = "Update check unavailable. You can try again later.";
-            if (showNoUpdates)
-                MessageBox.Show(ex.Message, "DroidBox update check failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            var details = ex.ToString();
+            var dnsFailure = details.Contains("No such host is known", StringComparison.OrdinalIgnoreCase)
+                || details.Contains("Name or service not known", StringComparison.OrdinalIgnoreCase)
+                || details.Contains("api.github.com", StringComparison.OrdinalIgnoreCase)
+                    && details.Contains("host", StringComparison.OrdinalIgnoreCase);
+            var message = dnsFailure
+                ? "Windows could not find GitHub's server address (api.github.com). Check that other websites open, then try again. If GitHub's website works but updates still fail, your DNS, VPN, proxy or firewall may be blocking GitHub's API. Your installed apps and data have not been changed."
+                : "DroidBox could not check GitHub for updates. Check your internet connection and try again. Your installed apps and data have not been changed.";
+            UpdateStatusText.Text = dnsFailure
+                ? "GitHub address could not be resolved. Check your network and retry."
+                : "Update check unavailable. You can try again later.";
+            // Keep update feedback inside the dashboard; avoid blocking modal pop-ups.
+            AppLog.Warning("Update check failed: " + ex.Message);
         }
         finally
         {
@@ -285,6 +298,37 @@ public partial class MainWindow : Window
     {
         if (AppLibraryList.SelectedItem is ApkLibraryEntry && RunAppButton.IsEnabled)
             RunAppButton_Click(sender, new RoutedEventArgs());
+    }
+
+
+    private void RefreshOverviewCards()
+    {
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
+        OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
+        var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
+        OverviewRuntime.Text = runtimeReady ? "Available" : "Not detected";
+        SidebarRuntimeStatus.Text = runtimeReady ? "Runtime detected" : "Runtime not ready";
+        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+    }
+
+    private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
+    {
+        AppLibraryList.ScrollIntoView(AppLibraryList.SelectedItem ?? (_apps.Count > 0 ? _apps[0] : null));
+        InspectStatus.Text = $"Your library contains {_apps.Count} Android package(s).";
+    }
+    private void RefreshLibraryButton_Click(object sender, RoutedEventArgs e)
+    {
+        _appView?.Refresh();
+        AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
+        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        InspectStatus.Text = "App library refreshed.";
+    }
+    private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var about = new AboutWindow(_runtimePath) { Owner = this };
+        about.ShowDialog();
     }
 
     private void DockHomeButton_Click(object sender, RoutedEventArgs e)
@@ -624,9 +668,13 @@ public partial class MainWindow : Window
                 return;
             }
             var userDataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
-            var dataRoot = Path.Combine(userDataRoot, "LunariaData");
-            var packageCache = Path.Combine(userDataRoot, "LunariaCache");
-            var runtimeConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            var legacyDataRoot = Path.Combine(userDataRoot, "LunariaData");
+            var legacyCache = Path.Combine(userDataRoot, "LunariaCache");
+            var legacyConfig = Path.Combine(userDataRoot, "lunaria.conf");
+            // Reuse existing guest data from older DroidBox builds; never reset app data during an update.
+            var dataRoot = Directory.Exists(legacyDataRoot) ? legacyDataRoot : Path.Combine(userDataRoot, "DroidBoxRuntimeData");
+            var packageCache = Directory.Exists(legacyCache) ? legacyCache : Path.Combine(userDataRoot, "DroidBoxRuntimeCache");
+            var runtimeConfig = File.Exists(legacyConfig) ? legacyConfig : Path.Combine(userDataRoot, "droidbox-runtime.conf");
             Directory.CreateDirectory(userDataRoot);
             Directory.CreateDirectory(dataRoot);
             Directory.CreateDirectory(packageCache);
@@ -766,11 +814,11 @@ public partial class MainWindow : Window
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
-                ? "Managed runtime · " + Path.GetFileName(_runtimePath)
-                : "Runtime package is not present in this preview build.";
+                ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+                : "NKK DroidBox Runtime is missing from this build.";
             UpdateRunButton();
         }
-        catch { RuntimePathText.Text = "Could not locate the managed runtime package."; }
+        catch { RuntimePathText.Text = "Could not locate the NKK DroidBox Runtime package."; }
     }
     private void SaveRuntimeSettings()
     {
