@@ -10,6 +10,7 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ### App discovery
 - Add a Discover apps entry that opens Lunaria's built-in app-discovery launcher using DroidBox's existing persistent runtime data and cache.
+- Watch Lunaria's package-cache downloads folder and automatically import completed supported Android packages into the DroidBox library.
 - Document that discovery currently uses APKPure search and that the discontinued Amazon Appstore for Windows is not presented as an available service.
 
 
