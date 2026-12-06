@@ -216,8 +216,9 @@ function showAuth() {
   if (!supabase) return;
   $("dashboard").style.display = "none";
   $("auth-screen").classList.add("show");
-  $("auth-action").textContent = "Sign-in";
-  $("auth-action").disabled = true;
+  $("auth-action").textContent = "Sign in";
+  $("auth-action").disabled = false;
+  $("back-dashboard").style.display = configured ? "none" : "inline-block";
 }
 
 async function boot() {
@@ -248,6 +249,9 @@ async function boot() {
     } else {
       $("auth-screen").classList.add("show");
       $("dashboard").style.display = "none";
+      $("auth-action").textContent = "Sign in";
+      $("auth-action").disabled = false;
+      setText("connection-label", "Not signed in");
     }
   });
 }
