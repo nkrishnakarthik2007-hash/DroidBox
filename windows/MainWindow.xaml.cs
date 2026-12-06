@@ -1052,17 +1052,15 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath))
             {
                 var runtimeDirectory = Path.GetDirectoryName(_runtimePath)!;
-                var configDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
-                var requiredRuntimeFiles = new[]
-                {
-                    Path.Combine(runtimeDirectory, "libwinpthread-1.dll"),
-                    Path.Combine(runtimeDirectory, "libgcc_s_seh-1.dll"),
-                    Path.Combine(runtimeDirectory, "libstdc++-6.dll")
-                };
-                var missingRuntimeFiles = requiredRuntimeFiles.Where(path => !File.Exists(path)).Select(Path.GetFileName).ToArray();
-                RuntimePathText.Text = missingRuntimeFiles.Length == 0
+                // The pinned UCRT build can use different compiler runtimes (llvm-mingw
+                // ships libc++.dll/libunwind.dll; GCC builds may ship libstdc++/libgcc).
+                // The packaging step already resolves the PE import closure, so do not
+                // hard-code one toolchain's DLL names here.
+                var frameworkResources = Path.Combine(runtimeDirectory, "runtime", "framework-res", "resources.arsc");
+                var hasFrameworkResources = File.Exists(frameworkResources);
+                RuntimePathText.Text = hasFrameworkResources
                     ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
-                    : "Runtime package incomplete · missing " + string.Join(", ", missingRuntimeFiles);
+                    : "Runtime package incomplete · Android framework resources missing";
                 AppLog.Info("Runtime preflight: " + RuntimePathText.Text);
             }
             else
