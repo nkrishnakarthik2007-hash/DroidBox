@@ -120,3 +120,16 @@ The modern Windows dashboard and About window are integrated with the native Win
 - AndroidX SplashScreen compatibility remains unresolved. The pinned runtime declares SplashScreen classes but its Activity framework-gap registration does not currently provide a functional `Activity.getSplashScreen()` handoff. Do not add a no-op stub; obtain the original APK stack trace and implement the required platform behavior.
 - Hosted CI does not replace physical Windows 11 testing. The original Sai Sathwika APK, SplashScreen path, real WebView behavior, input, audio, persistence, ABI coverage and security review remain release gates.
 - Stable release remains v0.1.112. Do not merge PR #11 or publish a release without explicit approval and completion of the physical-device and compatibility gates.
+
+
+## Engineering checkpoint — 2026-12-06 (head 69f2b06)
+
+- Branch: `feature/nkk-native-runtime-fork`; PR #11 remains open and draft. This checkpoint records commit `69f2b06eba58744ce5f8cc91b3bd897389d08a7f`.
+- Smoke-test APK workflow [47667595031](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667595031) passed.
+- Windows x64 UCRT source build [47667594838](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667594838) remains in progress at the latest check; checkout, pinned source verification, prerequisites and compiler setup passed, while native source compilation is still running.
+- Installer workflow [47667594883](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667594883) remains in progress at the latest check. WPF build, self-contained publish and APK inspector startup check passed; runtime bundling is waiting for the matching source-build artifact. Native Windows smoke test and installer packaging have not yet run for this head.
+- A second status check confirmed those two jobs were still running; do not infer a timeout or success without a completed workflow result.
+- The in-app updater remains on the stable GitHub release channel. Feature-branch preview builds are not distributed to existing stable installations.
+- SplashScreen investigation was rechecked against the pinned upstream repository `yui0/lunaria` at `1d538e7e0ddab3074131cfbce6f9d0825764316e`: `platform_classes.h` lists the SplashScreen class names, but `rt_gap_activity2` in `dvm_framework_gaps.h` only registers `finishAffinity()` and `setTitle(I)`; `dvm_runtime.c` registers that gap table for `Landroid/app/Activity;`. This confirms the class-name list alone does not implement the Activity API handoff. No no-op stub was added.
+- Remaining release gates: successful source build and native smoke on this head; physical Windows 11 testing; original Sai Sathwika APK including AndroidX SplashScreen; real WebView/CDP, input, audio, persistence, ABI coverage and security review.
+- Stable release remains v0.1.112. Do not merge PR #11 or publish a stable release without explicit approval and completion of the release gates.
