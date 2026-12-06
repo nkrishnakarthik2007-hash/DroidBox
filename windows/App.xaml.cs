@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using Velopack;
@@ -22,6 +23,7 @@ public partial class App : Application
         {
             AppLog.Info("Starting Velopack bootstrap.");
             VelopackApp.Build().Run();
+            ConfigureChromiumWebViewHost();
             var app = new App();
             app.InitializeComponent();
             app.Run();
@@ -35,6 +37,39 @@ public partial class App : Application
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    private static void ConfigureChromiumWebViewHost()
+    {
+        // Lunaria's WebView bridge needs a Chromium executable that supports
+        // the DevTools pipe. Windows commonly ships Edge, not chrome.exe.
+        // Pass the discovered binary explicitly so the runtime does not
+        // silently report "no web engine" when Edge is installed.
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LUNARIA_WEB_BROWSER")))
+        {
+            AppLog.Info("Using the LUNARIA_WEB_BROWSER override supplied by the user.");
+            return;
+        }
+
+        var candidates = new[]
+        {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Edge", "Application", "msedge.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "Application", "chrome.exe")
+        };
+
+        var browser = candidates.FirstOrDefault(File.Exists);
+        if (browser is null)
+        {
+            AppLog.Warning("No supported Chromium browser was found for the optional Android WebView bridge.");
+            return;
+        }
+
+        Environment.SetEnvironmentVariable("LUNARIA_WEB_BROWSER", browser, EnvironmentVariableTarget.Process);
+        AppLog.Info($"Configured Lunaria WebView host: {browser}");
     }
 
     protected override async void OnStartup(StartupEventArgs e)
