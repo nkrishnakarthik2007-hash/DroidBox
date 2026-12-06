@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private Process? _activeRuntimeProcess;
     private DispatcherTimer? _discoveryImportTimer;
     private string? _discoveryDownloadDirectory;
+    private DateTime _discoveryStartedUtc;
     private readonly HashSet<string> _discoveryImportedPaths = new(StringComparer.OrdinalIgnoreCase);
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
@@ -244,13 +245,13 @@ public partial class MainWindow : Window
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0) foreach (var file in files.Where(IsSupportedPackage)) ShowSelected(file);
     }
-    private void ShowSelected(string path)
+    private bool ShowSelected(string path)
     {
         var info = new FileInfo(path);
         if (!info.Exists || !IsSupportedPackage(info.FullName))
         {
             MessageBox.Show("Choose an APK, XAPK, APKM, APKS or AAB Android package.", "DroidBox", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
+            return false;
         }
         try
         {
@@ -294,6 +295,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             InspectStatus.Text = "Could not add this APK to your library: " + ex.Message;
+            return true;
         }
     }
 
@@ -389,6 +391,7 @@ public partial class MainWindow : Window
     private void StartDiscoveryImportMonitor(string downloadDirectory)
     {
         _discoveryDownloadDirectory = downloadDirectory;
+        _discoveryStartedUtc = DateTime.UtcNow;
         Directory.CreateDirectory(downloadDirectory);
         _discoveryImportTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _discoveryImportTimer.Tick -= DiscoveryImportTimer_Tick;
@@ -409,6 +412,11 @@ public partial class MainWindow : Window
                 if (!IsSupportedPackage(path) || _discoveryImportedPaths.Contains(path))
                     continue;
 
+                // Ignore packages left behind by earlier discovery sessions.
+                // A small tolerance avoids missing a file written at session startup.
+                if (File.GetLastWriteTimeUtc(path) < _discoveryStartedUtc.AddSeconds(-2))
+                    continue;
+
                 try
                 {
                     // APKPure downloads may still be in progress. Only import a file
@@ -426,9 +434,11 @@ public partial class MainWindow : Window
                     continue;
                 }
 
-                ShowSelected(path);
-                _discoveryImportedPaths.Add(path);
-                AppLog.Info($"Imported completed Lunaria discovery download into DroidBox library: {Path.GetFileName(path)}");
+                if (ShowSelected(path))
+                {
+                    _discoveryImportedPaths.Add(path);
+                    AppLog.Info($"Imported completed Lunaria discovery download into DroidBox library: {Path.GetFileName(path)}");
+                }
             }
         }
         catch (Exception ex)
