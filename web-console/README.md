@@ -26,7 +26,7 @@ Add your local URL (for example `http://localhost:4173`) to Supabase Auth's allo
 
 - Email OTP sign-in through Supabase Auth.
 - Read the signed-in user's registered Windows devices.
-- Remove a device record from the user's account (this does not uninstall or remotely disable software on the PC).
+- Remove a device record from the user's account. This also deletes app-library metadata linked to that device through the database cascade; it does not uninstall apps or delete local files on the PC.
 - Opt in to app-library metadata sync.
 - Read app metadata only when sync is enabled.
 
@@ -35,5 +35,5 @@ All data operations use the signed-in user's session and are protected by databa
 ## Current limitations
 
 - No subscription checkout, plan enforcement, signed entitlements, team workspaces or admin console.
-- Device removal deletes the account's registration row; server-side licence revocation is not implemented yet.
+- Device removal deletes the account's registration row and its linked cloud app-metadata rows. It does not uninstall local apps or remotely disable the PC; server-side licence revocation is not implemented yet.
 - A live signed-in browser test is pending Auth redirect and SMTP configuration.
