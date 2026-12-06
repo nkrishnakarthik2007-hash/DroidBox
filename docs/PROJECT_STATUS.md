@@ -62,3 +62,24 @@ Review date: 2026-11-29
 - Python inspector tests [46296516471](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516471) passed on Windows and Ubuntu.
 - Smoke-test APK build [46296516562](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516562) passed.
 - Source runtime build [46296516486](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516486) and packaged release/smoke workflow [46296516414](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/46296516414) were still running at the time of this handoff update. Recheck them before relying on the latest head.
+
+## Modern dashboard integration validation
+
+The modern Windows dashboard and About window are integrated with the native Windows runtime source-build branch in pull request #15. Windows shell compilation is passing; the full runtime packaging and native smoke-test workflows remain required before release.
+
+
+## Daily update — 2026-12-06
+
+### UI and app discovery work on `feature/nkk-native-runtime-fork`
+- Ported the newer WSA-inspired sidebar dashboard and About page onto the runtime branch.
+- Replaced the radial glow/blur and translucent glass-like surfaces with opaque dark panels; disabled the Windows Mica backdrop. The title bar remains native and resizable.
+- Added a dedicated Settings window for the runtime executable, persistent app-data folder, package cache and runtime configuration file. Folder/config actions are user-triggered.
+- Added a Discover apps entry that opens Lunaria's own graphical app-discovery launcher with the same persistent data root and cache used by DroidBox app launches.
+- Added visible and documented acknowledgement: “Built with help from Project Lunaria”; retained MPL-2.0 attribution and upstream notices.
+- The Amazon Appstore Windows integration is discontinued; DroidBox does not claim to provide it. Lunaria's current built-in discovery is APKPure-based; users should verify package IDs and publishers.
+
+### Validation and release gate
+- Static source checks confirmed every MainWindow and AboutWindow XAML event handler has a matching method; the opaque MainWindow XAML has no 8-digit alpha colors or BlurEffect, and the Mica backdrop call is removed.
+- A full .NET/WPF build and GitHub Actions run have not yet been verified for this latest head. The PR remains draft; do not merge or publish a release based only on static checks.
+- The runtime remains the pinned Project Lunaria source build. The previously diagnosed Windows x64 JNI varargs crash fix is present in the pinned upstream commit and passed the earlier hosted CI smoke test; the original failing APK still needs testing on the user's physical Windows 11 laptop.
+- Stable release remains v0.1.112 until the physical-device crash reproducer and compatibility gates pass.
