@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.Http.Json;
@@ -7,7 +6,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Security.Cryptography;
 
 namespace DroidBox.Windows.Cloud;
 
@@ -114,7 +112,7 @@ public sealed class DroidBoxCloudClient
         saved.UserId = token.User.Id;
         saved.Email = token.User.Email ?? email;
         SaveState(saved);
-        return saved.Email;
+        return saved.Email ?? email;
     }
 
     public async Task<string?> GetSignedInEmailAsync(CancellationToken cancellationToken = default)
