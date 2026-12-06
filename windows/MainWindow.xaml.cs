@@ -327,8 +327,8 @@ public partial class MainWindow : Window
     }
     private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var about = new AboutWindow(_runtimePath) { Owner = this };
-        about.ShowDialog();
+        var settings = new SettingsWindow(_runtimePath) { Owner = this };
+        settings.ShowDialog();
     }
 
         private void OpenDiscoverAppsButton_Click(object sender, RoutedEventArgs e)
