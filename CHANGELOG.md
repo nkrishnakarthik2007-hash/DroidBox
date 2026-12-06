@@ -2,7 +2,11 @@
 
 All notable DroidBox changes are documented here. New changes must be added at the top of the Unreleased section.
 
-## [Unreleased]
+128## [Unreleased]
+
+### Fixed
+- Show the installed Velopack package version in the update status instead of the .NET assembly version, which can differ from the published release version.
+
 
 ### Settings
 - Add a dedicated runtime settings window with direct access to the bundled runtime, persistent app-data directory, package cache and runtime configuration file.
