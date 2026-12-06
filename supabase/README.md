@@ -24,6 +24,8 @@ Every table has RLS enabled. Policies scope rows to the authenticated user's `au
 
 The deployed Auth triggers automatically create a private profile row after signup and maintain `updated_at` on mutable metadata tables. The signup trigger uses a narrowly scoped `SECURITY DEFINER` function with an empty `search_path`; direct execution privileges are revoked from client roles.
 
+A rollback-safe RLS smoke test is tracked at [tests/cloud_rls_smoke_test.sql](./tests/cloud_rls_smoke_test.sql). It was executed against the development project using synthetic Auth users and a transaction rollback. It passed profile auto-creation, owner device access, cross-user row isolation, app-metadata insertion and sync-preference access; all test rows were rolled back. Run it from the Supabase SQL Editor as the project owner when rechecking the schema.
+
 The Supabase migration ledger currently reports:
 
 - `20261206155035_droidbox_cloud_foundation`
