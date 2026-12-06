@@ -83,3 +83,13 @@ The modern Windows dashboard and About window are integrated with the native Win
 - A full .NET/WPF build and GitHub Actions run have not yet been verified for this latest head. The PR remains draft; do not merge or publish a release based only on static checks.
 - The runtime remains the pinned Project Lunaria source build. The previously diagnosed Windows x64 JNI varargs crash fix is present in the pinned upstream commit and passed the earlier hosted CI smoke test; the original failing APK still needs testing on the user's physical Windows 11 laptop.
 - Stable release remains v0.1.112 until the physical-device crash reproducer and compatibility gates pass.
+
+
+## Follow-up — 2026-12-06: connect app discovery to the library
+
+- Added a lightweight WPF dispatcher monitor for Lunaria's `downloads` directory under the shared package cache.
+- The monitor imports completed APK/XAPK/APKM/APKS/AAB files into the normal DroidBox library; it waits until the file can be opened exclusively so partially downloaded files are not copied.
+- No package is automatically executed. Users still choose an app and launch it through the existing runtime/security warning flow.
+- Commit: `567078898d2b49a643dcec5c573a9058b9f17dc7`.
+- New CI runs triggered on this commit: smoke APK #47656256226, Windows shell #47656256301, Lunaria source build #47656256289, full installer/runtime smoke #47656256258. These were queued/pending at the time of this update.
+- Earlier source-build and installer workflows for commit `b490648b1efdee5bce670d7a487ed11e37687fea` were still reported in progress; they had not produced artifacts or final smoke results. Do not treat the preview as ready until the new runs complete.
