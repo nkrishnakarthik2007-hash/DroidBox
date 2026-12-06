@@ -100,11 +100,16 @@ jobs:
           $artifactRoot = Join-Path $PWD "lunaria-source-artifact"
           gh run download $sourceRun.databaseId --repo $env:GITHUB_REPOSITORY --name $artifactName --dir $artifactRoot
           if ($LASTEXITCODE -ne 0) { throw "Could not download the successful source-build artifact." }
-          $runtimeArtifactDir = Join-Path $artifactRoot "artifacts/lunaria-windows"
-          $builtArchive = Get-ChildItem $runtimeArtifactDir -Filter "lunaria-*-windows-x86_64.zip" | Select-Object -First 1
-          $sumsFile = Join-Path $runtimeArtifactDir "SHA256SUMS.txt"
-          if (-not $builtArchive -or -not (Test-Path $sumsFile)) {
-            throw "Source-build artifact is missing the runtime ZIP or its checksum file."
+          # Artifact upload/download tools may preserve or flatten the uploaded path
+          # depending on the common artifact root. Locate the archive recursively
+          # and require its checksum beside it instead of assuming one directory.
+          $builtArchive = Get-ChildItem $artifactRoot -Recurse -File -Filter "lunaria-*-windows-x86_64.zip" | Select-Object -First 1
+          if (-not $builtArchive) {
+            throw "Source-build artifact is missing the Lunaria Windows x64 runtime ZIP."
+          }
+          $sumsFile = Join-Path $builtArchive.DirectoryName "SHA256SUMS.txt"
+          if (-not (Test-Path $sumsFile)) {
+            throw "Source-build artifact is missing SHA256SUMS.txt beside the runtime ZIP."
           }
           $builtZip = $builtArchive.FullName
           $expectedSha256 = ((Get-Content $sumsFile -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
