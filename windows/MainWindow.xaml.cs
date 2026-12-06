@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     private string? _selectedApkPath;
     private string? _runtimePath;
     private Process? _activeRuntimeProcess;
+    private DispatcherTimer? _discoveryImportTimer;
+    private string? _discoveryDownloadDirectory;
+    private readonly HashSet<string> _discoveryImportedPaths = new(StringComparer.OrdinalIgnoreCase);
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
     private bool _isFullscreen;
@@ -373,12 +376,64 @@ public partial class MainWindow : Window
                 return;
             }
             AppLog.Info($"Opened Lunaria app discovery launcher. PID={process.Id}.");
+            StartDiscoveryImportMonitor(Path.Combine(packageCache, "downloads"));
             InspectStatus.Text = "App discovery opened in the Lunaria-powered runtime. Review app names and package IDs before installing.";
         }
         catch (Exception ex)
         {
             AppLog.Error("Could not open the Lunaria app discovery launcher.", ex);
             MessageBox.Show(ex.Message, "DroidBox app discovery", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void StartDiscoveryImportMonitor(string downloadDirectory)
+    {
+        _discoveryDownloadDirectory = downloadDirectory;
+        Directory.CreateDirectory(downloadDirectory);
+        _discoveryImportTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _discoveryImportTimer.Tick -= DiscoveryImportTimer_Tick;
+        _discoveryImportTimer.Tick += DiscoveryImportTimer_Tick;
+        _discoveryImportTimer.Start();
+        InspectStatus.Text = "Lunaria app discovery is open. DroidBox will add completed downloads to your library automatically.";
+    }
+
+    private void DiscoveryImportTimer_Tick(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_discoveryDownloadDirectory) || !Directory.Exists(_discoveryDownloadDirectory))
+            return;
+
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(_discoveryDownloadDirectory, "*", SearchOption.TopDirectoryOnly))
+            {
+                if (!IsSupportedPackage(path) || _discoveryImportedPaths.Contains(path))
+                    continue;
+
+                try
+                {
+                    // APKPure downloads may still be in progress. Only import a file
+                    // when it can be opened exclusively and has non-zero content.
+                    using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                    if (stream.Length == 0)
+                        continue;
+                }
+                catch (IOException)
+                {
+                    continue;
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    continue;
+                }
+
+                ShowSelected(path);
+                _discoveryImportedPaths.Add(path);
+                AppLog.Info($"Imported completed Lunaria discovery download into DroidBox library: {Path.GetFileName(path)}");
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warning("Lunaria discovery download scan failed: " + ex.Message);
         }
     }
 
