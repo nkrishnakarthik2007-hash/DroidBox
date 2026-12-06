@@ -290,12 +290,12 @@ public partial class MainWindow : Window
             MetadataText.Text = "";
             EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
-
+            return true;
         }
         catch (Exception ex)
         {
             InspectStatus.Text = "Could not add this APK to your library: " + ex.Message;
-            return true;
+            return false;
         }
     }
 
