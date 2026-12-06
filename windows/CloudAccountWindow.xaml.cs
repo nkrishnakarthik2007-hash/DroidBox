@@ -43,6 +43,7 @@ public partial class CloudAccountWindow : Window
             StatusText.Text = ex.Message;
             RegisterButton.IsEnabled = false;
             SignOutButton.IsEnabled = false;
+            SignInButton.IsEnabled = true;
         }
     }
 
@@ -76,8 +77,11 @@ public partial class CloudAccountWindow : Window
         }
         catch (Exception ex)
         {
+            await RefreshAccountStatusAsync();
             StatusText.Text = ex.Message;
-            SignInButton.IsEnabled = true;
+            SignInButton.IsEnabled = string.IsNullOrWhiteSpace(AccountText.Text) ||
+                                     AccountText.Text == "Not connected" ||
+                                     AccountText.Text == "Could not verify account";
         }
         finally
         {
@@ -102,11 +106,8 @@ public partial class CloudAccountWindow : Window
         }
         catch (Exception ex)
         {
+            await RefreshAccountStatusAsync();
             StatusText.Text = ex.Message;
-        }
-        finally
-        {
-            RegisterButton.IsEnabled = true;
         }
     }
 
