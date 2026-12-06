@@ -36,7 +36,7 @@ See [diagnostic reporting details](docs/DIAGNOSTIC-REPORTING.md).
 
 ## Runtime and open-source acknowledgements
 
-DroidBox currently bundles [Project Lunaria](https://github.com/yui0/lunaria), distributed under the **Mozilla Public License 2.0 (MPL-2.0)**. The runtime's original attribution and licence notices are retained in the runtime package. DroidBox's launcher and original code are separate from Project Lunaria; upstream authors do not endorse DroidBox.
+**Built with help from [Project Lunaria](https://github.com/yui0/lunaria).** DroidBox integrates and adapts the Lunaria Android runtime as its execution foundation while NKK develops the Windows launcher, integration, packaging, diagnostics and product experience. Project Lunaria is distributed under the **Mozilla Public License 2.0 (MPL-2.0)**; its original copyright, attribution and licence notices are retained with the runtime, and applicable source changes are published in accordance with the licence. This acknowledgement recognises the upstream project's work; Project Lunaria's authors do not endorse DroidBox.
 
 ## Build the Windows shell
 
