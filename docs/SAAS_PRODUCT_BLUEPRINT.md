@@ -240,6 +240,7 @@ The installer size is not the primary performance target. Measure memory and CPU
 - One authenticated device-registration Edge Function is deployed; device-count limits and signed entitlements are not yet enforced.
 - Database verification confirmed RLS enabled on every table, authenticated read/write access, no anonymous SELECT access, and zero Security Advisor findings.
 - The authenticated `register-device` Edge Function is deployed with JWT verification enabled and its source is tracked at `supabase/functions/register-device/index.ts`. It validates the caller's session and writes using the caller's JWT so database RLS remains in force. A signed-in end-to-end smoke test is still pending.
+- A responsive static web-console prototype is added under `web-console/`: email OTP/PKCE sign-in, device listing/removal, and explicit opt-in for app metadata sync. It is not deployed; local setup and Auth redirect/SMTP requirements are documented.
 - Existing WPF desktop and experimental local runtime remain the product foundation.
 - The existing stable release and draft runtime PR are not merged or changed by this work.
 - Before public launch, create a separate production project, configure Auth and secrets, add tenant-isolation tests, and complete backup/restore and billing/security reviews.
