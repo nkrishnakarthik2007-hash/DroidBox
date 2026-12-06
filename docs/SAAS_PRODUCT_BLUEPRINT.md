@@ -237,8 +237,9 @@ The installer size is not the primary performance target. Measure memory and CPU
 - Product architecture and local-first SaaS boundaries are documented.
 - Initial NKK-controlled Supabase development project is provisioned; see the database foundation in section 5.
 - Four account-scoped tables are deployed with RLS, authenticated-only grants and ownership policies.
+- One authenticated device-registration Edge Function is deployed; device-count limits and signed entitlements are not yet enforced.
 - Database verification confirmed RLS enabled on every table, authenticated read/write access, no anonymous SELECT access, and zero Security Advisor findings.
-- Authentication provider configuration, API/Edge Functions, workspace/subscription/entitlement schema, web console, billing and desktop integration are not implemented.
+- The authenticated `register-device` Edge Function is deployed with JWT verification enabled and its source is tracked at `supabase/functions/register-device/index.ts`. It validates the caller's session and writes using the caller's JWT so database RLS remains in force. A signed-in end-to-end smoke test is still pending.
 - Existing WPF desktop and experimental local runtime remain the product foundation.
 - The existing stable release and draft runtime PR are not merged or changed by this work.
 - Before public launch, create a separate production project, configure Auth and secrets, add tenant-isolation tests, and complete backup/restore and billing/security reviews.
