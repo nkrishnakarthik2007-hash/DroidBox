@@ -114,18 +114,20 @@ All tenant-owned records must carry a workspace identifier and be checked agains
 
 ### First deployed database foundation (2026-12-06)
 
-The first NKK-controlled Supabase project is provisioned in Mumbai (ap-south-1):
+The first NKK-controlled Supabase development project is provisioned in Mumbai (ap-south-1):
 
 - Project: `nkk-droidbox-cloud`
 - Project reference: `tidusbmdistrensvszep`
 - Initial tables: `profiles`, `devices`, `app_library`, `user_preferences`
-- All four tables have Row Level Security enabled.
-- Access is restricted to the authenticated role; anonymous table privileges were explicitly revoked.
-- Policies scope every row to `auth.uid()`. App-library device references also enforce matching device ownership through a composite foreign key.
-- The first schema stores app metadata only. APK binaries, local file paths, Android app data and credentials are not uploaded.
-- Security Advisor returned no findings. A foreign-key index was added after the first performance review.
+- All four tables have Row Level Security enabled; anonymous table privileges are revoked and authenticated-role grants are explicit.
+- Policies scope account rows to `auth.uid()`. App-library device references enforce matching device ownership through a composite foreign key.
+- Profile creation and `updated_at` triggers are installed. The trigger functions are not directly executable by client roles.
+- The authenticated `register-device` Edge Function is deployed with JWT verification enabled. It validates the caller's session and writes with the caller's JWT so RLS remains in force.
+- The WPF desktop includes a PKCE magic-link account client and DPAPI-protected session storage. The local web-console prototype supports account sign-in, device listing/removal and sync preferences.
+- App metadata sync is opt-in and manual. Only allowlisted package/display/version metadata is sent; APK binaries, local paths, icons and Android app-private data are excluded.
+- Security Advisor returned no findings at the time of review. The foreign-key index is part of the initial schema; its usefulness should be reassessed after representative traffic exists.
 
-This is an account-scoped foundation, not yet the full workspace/membership, subscription, entitlement or audit model described above. No Auth provider settings, user accounts, API functions, billing integration, secrets, web console or desktop integration have been configured. Keep this environment as the initial development backend; provision a separate production project before public launch.
+This remains an account-scoped development foundation, not the full workspace/membership, subscription, entitlement or audit model described above. Supabase Auth redirect allow-list and trusted SMTP delivery still require configuration, and no real signed-in desktop/web acceptance run has been completed. No billing integration, signed entitlement issuance or device-key proof-of-possession is implemented. Keep this environment as the development backend; provision a separate production project before public launch.
 
 ## 6. Desktop activation and offline behaviour
 
@@ -188,9 +190,9 @@ Paid features must be valuable cloud/account features, not artificial restrictio
 - Deploy authenticated device registration.
 - Add the static web-console prototype and Windows account integration.
 - Add optional, manual app-metadata sync with explicit consent.
-- Configure the Auth redirect URL and trusted email delivery; run live sign-in/device/sync acceptance tests.
+- Configure the Auth redirect URL and trusted email delivery; run live sign-in/device/sync acceptance tests (not yet completed).
 - Implement workspace, membership, plan, subscription and entitlement APIs in a separate reviewed step.
-- Add automated tenant-isolation and authorisation tests.
+- Add automated tenant-isolation and authorisation tests for the future workspace and entitlement model.
 
 **Gate:** no paid activation or public launch until API security tests, signed entitlement design and tenant-isolation tests pass.
 
@@ -246,8 +248,10 @@ The installer size is not the primary performance target. Measure memory and CPU
 - One authenticated device-registration Edge Function is deployed; device-count limits and signed entitlements are not yet enforced.
 - Database verification confirmed RLS enabled on every table, authenticated read/write access, no anonymous SELECT access, and zero Security Advisor findings.
 - The authenticated `register-device` Edge Function is deployed with JWT verification enabled and its source is tracked at `supabase/functions/register-device/index.ts`. It validates the caller's session and writes using the caller's JWT so database RLS remains in force. A signed-in end-to-end smoke test is still pending.
+- A reproducible Windows x64 Lunaria source build passed on PR commit `85c8b91b754477b09a8b0a775b067232505d13e8`; the ZIP integrity check passed and the native Windows sample-app smoke test reached EGL initialisation, Android Activity `onResume()`, guest UI parsing and non-black frame capture. This verifies basic startup/rendering only, not broad app compatibility, input/storage behaviour or WebView operation. The optional `luna-browser` component was not built because its build requires Chrome/Chromium on the builder; WebView content remains a known limitation of this runtime artifact.
 - A responsive static web-console prototype is added under `web-console/`: email OTP/PKCE sign-in, device listing/removal, and explicit opt-in for app metadata sync. It is not deployed; local setup and Auth redirect/SMTP requirements are documented.
 - The WPF desktop now has a Cloud Account window and a native PKCE email magic-link client. It stores session tokens and the random installation key using Windows DPAPI, then calls the authenticated device-registration endpoint. Users can explicitly enable/save a preference and manually sync inspected app metadata (package name, display name, version name and version code). APK binaries, file paths, icons and Android app-private data are excluded. Automatic background sync is not implemented. This is development-only pending a live signed-in test and Auth redirect/SMTP configuration.
 - Existing WPF desktop and experimental local runtime remain the product foundation.
+- The same PR commit passed the native Windows runtime smoke test and produced a Velopack installer preview (`NKK.DroidBox-win-Setup.exe`, version `0.1.337`) plus the Windows update feed. The installer artifact is a CI preview only; it was not published as a GitHub Release, and it has not been manually installed and exercised on a user's PC.
 - The existing stable release and draft runtime PR are not merged or changed by this work.
 - Before public launch, create a separate production project, configure Auth and secrets, add tenant-isolation tests, and complete backup/restore and billing/security reviews.
