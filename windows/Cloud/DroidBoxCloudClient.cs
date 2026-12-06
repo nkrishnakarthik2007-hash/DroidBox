@@ -8,7 +8,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Security.Cryptography;
-using System.Security.Cryptography.ProtectedData;
 
 namespace DroidBox.Windows.Cloud;
 
