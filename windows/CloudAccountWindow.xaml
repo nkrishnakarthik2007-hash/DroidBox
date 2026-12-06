@@ -40,7 +40,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="NKK CLOUD" Foreground="#A99FFF" FontSize="10" FontWeight="Bold" CharacterSpacing="180"/>
+            <TextBlock Text="NKK CLOUD" Foreground="#A99FFF" FontSize="10" FontWeight="Bold"/>
             <TextBlock Text="Your DroidBox account" FontSize="25" FontWeight="Bold" Margin="0,8,0,4"/>
             <TextBlock Text="Connect this Windows installation to your account. Android apps and their data remain on this PC."
                        Foreground="#9EABC5" FontSize="12" TextWrapping="Wrap"/>
