@@ -47,9 +47,10 @@ public partial class MainWindow : Window
         try
         {
             var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            int dark = 1, mica = 2, rounded = 2;
+            int dark = 1, rounded = 2;
             _ = DwmSetWindowAttribute(handle, 20, ref dark, sizeof(int));
-            _ = DwmSetWindowAttribute(handle, 38, ref mica, sizeof(int));
+            // Keep native dark title-bar styling, but deliberately avoid Mica/acrylic
+            // backdrops so the launcher remains fully opaque on older Windows PCs.
             _ = DwmSetWindowAttribute(handle, 33, ref rounded, sizeof(int));
         }
         catch { /* Native window effects are optional; keep the app usable on older Windows builds. */ }
