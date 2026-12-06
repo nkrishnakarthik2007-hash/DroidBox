@@ -6,10 +6,12 @@ namespace DroidBox.Windows;
 public partial class CloudAccountWindow : Window
 {
     private readonly DroidBoxCloudClient _cloud = new();
+    private readonly IReadOnlyCollection<CloudAppMetadata> _localApps;
     private CancellationTokenSource? _signInCancellation;
 
-    public CloudAccountWindow()
+    public CloudAccountWindow(IReadOnlyCollection<CloudAppMetadata>? localApps = null)
     {
+        _localApps = localApps ?? Array.Empty<CloudAppMetadata>();
         InitializeComponent();
         Loaded += async (_, _) => await RefreshAccountStatusAsync();
         Closing += (_, _) => _signInCancellation?.Cancel();
@@ -27,6 +29,11 @@ public partial class CloudAccountWindow : Window
                 RegisterButton.IsEnabled = false;
                 SignOutButton.IsEnabled = false;
                 SignInButton.IsEnabled = true;
+                AppSyncCheckBox.IsEnabled = false;
+                AppSyncCheckBox.IsChecked = false;
+                SaveSyncButton.IsEnabled = false;
+                SyncNowButton.IsEnabled = false;
+                SyncSummaryText.Text = "Sign in to configure optional app metadata sync.";
                 return;
             }
 
@@ -35,6 +42,14 @@ public partial class CloudAccountWindow : Window
             RegisterButton.IsEnabled = true;
             SignOutButton.IsEnabled = true;
             SignInButton.IsEnabled = false;
+            AppSyncCheckBox.IsEnabled = true;
+            var syncEnabled = await _cloud.GetAppMetadataSyncEnabledAsync();
+            AppSyncCheckBox.IsChecked = syncEnabled;
+            SaveSyncButton.IsEnabled = true;
+            SyncNowButton.IsEnabled = syncEnabled && _localApps.Count > 0;
+            SyncSummaryText.Text = _localApps.Count == 0
+                ? "No inspected app metadata is ready. Select apps in your local library first."
+                : $"{_localApps.Count} inspected app record(s) ready. Only names, package IDs and versions are shared.";
             StatusText.Text = "Your DroidBox account is connected on this PC.";
         }
         catch (Exception ex)
@@ -44,6 +59,9 @@ public partial class CloudAccountWindow : Window
             RegisterButton.IsEnabled = false;
             SignOutButton.IsEnabled = false;
             SignInButton.IsEnabled = true;
+            AppSyncCheckBox.IsEnabled = false;
+            SaveSyncButton.IsEnabled = false;
+            SyncNowButton.IsEnabled = false;
         }
     }
 
@@ -110,6 +128,61 @@ public partial class CloudAccountWindow : Window
         {
             await RefreshAccountStatusAsync();
             StatusText.Text = ex.Message;
+        }
+    }
+
+
+    private void AppSyncCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        SyncNowButton.IsEnabled = false;
+        SyncStatusText.Text = "Save this setting before syncing.";
+    }
+
+    private async void SaveSyncButton_Click(object sender, RoutedEventArgs e)
+    {
+        SaveSyncButton.IsEnabled = false;
+        try
+        {
+            var enabled = AppSyncCheckBox.IsChecked == true;
+            await _cloud.SetAppMetadataSyncEnabledAsync(enabled);
+            SyncNowButton.IsEnabled = enabled && _localApps.Count > 0;
+            SyncStatusText.Text = enabled
+                ? "Preference saved. Nothing has been uploaded yet; choose Sync now when you're ready."
+                : "App metadata sync is off. Existing cloud records are not deleted.";
+        }
+        catch (Exception ex)
+        {
+            SyncStatusText.Text = ex.Message;
+        }
+        finally
+        {
+            SaveSyncButton.IsEnabled = true;
+        }
+    }
+
+    private async void SyncNowButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppSyncCheckBox.IsChecked != true)
+        {
+            SyncStatusText.Text = "Enable and save app metadata sync before uploading.";
+            SyncNowButton.IsEnabled = false;
+            return;
+        }
+
+        SyncNowButton.IsEnabled = false;
+        try
+        {
+            SyncStatusText.Text = "Registering this PC and syncing app metadata…";
+            var count = await _cloud.SyncAppLibraryMetadataAsync(_localApps);
+            SyncStatusText.Text = $"Synced metadata for {count} app(s). APK files, file paths and Android app data were not uploaded.";
+        }
+        catch (Exception ex)
+        {
+            SyncStatusText.Text = ex.Message;
+        }
+        finally
+        {
+            SyncNowButton.IsEnabled = AppSyncCheckBox.IsChecked == true && _localApps.Count > 0;
         }
     }
 
