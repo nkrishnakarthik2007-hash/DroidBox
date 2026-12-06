@@ -1048,9 +1048,29 @@ public partial class MainWindow : Window
                 if (Directory.Exists(legacyRoot))
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
-            RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
-                ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
-                : "NKK DroidBox Runtime is missing from this build.";
+
+            if (!string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath))
+            {
+                var runtimeDirectory = Path.GetDirectoryName(_runtimePath)!;
+                var configDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+                var requiredRuntimeFiles = new[]
+                {
+                    Path.Combine(runtimeDirectory, "libwinpthread-1.dll"),
+                    Path.Combine(runtimeDirectory, "libgcc_s_seh-1.dll"),
+                    Path.Combine(runtimeDirectory, "libstdc++-6.dll")
+                };
+                var missingRuntimeFiles = requiredRuntimeFiles.Where(path => !File.Exists(path)).Select(Path.GetFileName).ToArray();
+                RuntimePathText.Text = missingRuntimeFiles.Length == 0
+                    ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+                    : "Runtime package incomplete · missing " + string.Join(", ", missingRuntimeFiles);
+                AppLog.Info("Runtime preflight: " + RuntimePathText.Text);
+            }
+            else
+            {
+                RuntimePathText.Text = "NKK DroidBox Runtime is missing from this build.";
+                AppLog.Warning("Runtime preflight failed: bundled and legacy runtime executables were not found.");
+            }
+
             UpdateRunButton();
         }
         catch { RuntimePathText.Text = "Could not locate the NKK DroidBox Runtime package."; }
