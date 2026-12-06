@@ -93,4 +93,4 @@ Sign-in steps:
 
 The desktop client stores its refresh/access tokens and random installation key in a DPAPI-protected file under `%LOCALAPPDATA%\\DroidBox\\cloud-session.bin`, scoped to the current Windows user. Only the public publishable key is embedded in the application. The fixed callback listener binds to loopback only and runs for at most five minutes per sign-in attempt.
 
-This first integration is development-only. It does not yet sync app-library metadata, enforce device-plan limits, issue signed entitlements, or gate local runtime usage. Local Android app execution remains independent of sign-in and network availability.
+This first integration is development-only. The Windows account window supports explicit opt-in and manual sync of inspected app-library metadata (package name, display name, version name and version code). It never uploads APK binaries, local file paths, icons or Android app-private data. Automatic background sync on import, device-plan limits, signed entitlements and runtime gating are not implemented. Local Android app execution remains independent of sign-in and network availability.
