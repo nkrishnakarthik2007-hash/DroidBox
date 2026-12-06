@@ -192,7 +192,7 @@ public partial class MainWindow : Window
             var update = await _updateManager.CheckForUpdatesAsync();
             if (update is null)
             {
-                var currentVersion = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "current version";
+                var currentVersion = _updateManager.CurrentVersion?.ToString() ?? "installed version";
                 UpdateStatusText.Text = $"You're up to date · v{currentVersion} · checked just now";
                 return;
             }
@@ -223,9 +223,6 @@ public partial class MainWindow : Window
                 || details.Contains("Name or service not known", StringComparison.OrdinalIgnoreCase)
                 || details.Contains("api.github.com", StringComparison.OrdinalIgnoreCase)
                     && details.Contains("host", StringComparison.OrdinalIgnoreCase);
-            var message = dnsFailure
-                ? "Windows could not find GitHub's server address (api.github.com). Check that other websites open, then try again. If GitHub's website works but updates still fail, your DNS, VPN, proxy or firewall may be blocking GitHub's API. Your installed apps and data have not been changed."
-                : "DroidBox could not check GitHub for updates. Check your internet connection and try again. Your installed apps and data have not been changed.";
             UpdateStatusText.Text = dnsFailure
                 ? "GitHub address could not be resolved. Check your network and retry."
                 : "Update check unavailable. You can try again later.";
