@@ -415,6 +415,29 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            // If setup fails after Process.Start, do not leave an orphaned runtime
+            // or a half-initialized download monitor behind.
+            _discoveryImportTimer?.Stop();
+            var discoveryProcess = _discoveryProcess;
+            _discoveryProcess = null;
+            if (discoveryProcess is not null)
+            {
+                try
+                {
+                    if (!discoveryProcess.HasExited)
+                        discoveryProcess.Kill(entireProcessTree: true);
+                }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception cleanupError)
+                {
+                    AppLog.Warning("Could not stop app discovery after startup failure: " + cleanupError.Message);
+                }
+                finally
+                {
+                    discoveryProcess.Dispose();
+                }
+            }
+
             AppLog.Error("Could not open the Lunaria app discovery launcher.", ex);
             MessageBox.Show(ex.Message, "DroidBox app discovery", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
