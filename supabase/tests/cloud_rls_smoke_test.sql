@@ -18,6 +18,11 @@ values
   ('10000000-0000-4000-8000-000000000001','rls-device-a-key-000000000001','RLS Test Device A'),
   ('10000000-0000-4000-8000-000000000002','rls-device-b-key-000000000002','RLS Test Device B');
 
+insert into public.app_library (user_id,device_id,package_name,display_name,source)
+select user_id,id,'com.example.rlstest.other','Other User App','local_import'
+from public.devices
+where user_id='10000000-0000-4000-8000-000000000002';
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 
@@ -48,6 +53,7 @@ select jsonb_build_object(
   'profile_auto_created', (select count(*)=1 from public.profiles where user_id='10000000-0000-4000-8000-000000000001'),
   'own_devices_visible', (select count(*)=2 from public.devices where user_id='10000000-0000-4000-8000-000000000001'),
   'other_user_devices_hidden', (select count(*)=0 from public.devices where user_id='10000000-0000-4000-8000-000000000002'),
+  'other_user_apps_hidden', (select count(*)=0 from public.app_library where user_id='10000000-0000-4000-8000-000000000002'),
   'own_app_metadata_inserted', (select count(*)=1 from public.app_library where user_id='10000000-0000-4000-8000-000000000001'),
   'own_sync_preference_visible', (select preferences->>'app_metadata_sync_enabled'='true' from public.user_preferences where user_id='10000000-0000-4000-8000-000000000001')
 ) as rls_smoke_test;
