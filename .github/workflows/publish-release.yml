@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/nkk-native-runtime-fork
   pull_request:
     branches:
       - main
@@ -294,7 +295,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub Release
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
