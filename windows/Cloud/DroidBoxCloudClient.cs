@@ -263,8 +263,7 @@ public sealed class DroidBoxCloudClient
             }
 
             var query = ParseQuery(uri.Query);
-            if (query.TryGetValue("error_description", out var errorDescription) ||
-                query.TryGetValue("error", out errorDescription))
+            if (query.ContainsKey("error_description") || query.ContainsKey("error"))
             {
                 await WriteBrowserResponseAsync(stream, 400, "DroidBox sign-in was not completed. You can close this tab.");
                 throw new InvalidOperationException("The sign-in provider did not complete authentication.");
@@ -328,7 +327,9 @@ public sealed class DroidBoxCloudClient
     {
         await EnsureSuccessAsync(response, cancellationToken);
         var value = await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken);
-        return value ?? throw new InvalidOperationException("The cloud service returned an empty response.");
+        if (value is null)
+            throw new InvalidOperationException("The cloud service returned an empty response.");
+        return value;
     }
 
     private static async Task<string> ReadErrorMessageAsync(HttpResponseMessage response, CancellationToken cancellationToken)
