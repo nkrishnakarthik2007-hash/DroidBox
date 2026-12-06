@@ -331,6 +331,12 @@ public partial class MainWindow : Window
         about.ShowDialog();
     }
 
+    private void CloudAccountButton_Click(object sender, RoutedEventArgs e)
+    {
+        var account = new CloudAccountWindow { Owner = this };
+        account.ShowDialog();
+    }
+
     private void DockHomeButton_Click(object sender, RoutedEventArgs e)
     {
         AppLibraryList.SelectedItem = null;
