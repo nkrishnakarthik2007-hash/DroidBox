@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Windows;
 using DroidBox.Windows.Cloud;
 
@@ -73,17 +72,18 @@ public partial class CloudAccountWindow : Window
         catch (OperationCanceledException)
         {
             StatusText.Text = "Sign-in cancelled. You can try again whenever you're ready.";
+            SignInButton.IsEnabled = true;
         }
         catch (Exception ex)
         {
             StatusText.Text = ex.Message;
+            SignInButton.IsEnabled = true;
         }
         finally
         {
             _signInCancellation.Dispose();
             _signInCancellation = null;
             CancelButton.Visibility = Visibility.Collapsed;
-            SignInButton.IsEnabled = true;
         }
     }
 
