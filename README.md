@@ -34,6 +34,10 @@ Open **Diagnostics & activity** and choose **Copy PowerShell command**. Paste th
 
 See [diagnostic reporting details](docs/DIAGNOSTIC-REPORTING.md).
 
+## App discovery
+
+DroidBox's **Discover apps** entry opens the app-discovery launcher supplied by Project Lunaria, sharing the same persistent runtime data and package cache as normal launches. Lunaria currently documents app discovery through APKPure search; check the package ID and publisher before downloading. The Amazon Appstore Windows integration is discontinued, so DroidBox does not pretend to provide that retired Windows service.
+
 ## Runtime and open-source acknowledgements
 
 **Built with help from [Project Lunaria](https://github.com/yui0/lunaria).** DroidBox integrates and adapts the Lunaria Android runtime as its execution foundation while NKK develops the Windows launcher, integration, packaging, diagnostics and product experience. Project Lunaria is distributed under the **Mozilla Public License 2.0 (MPL-2.0)**; its original copyright, attribution and licence notices are retained with the runtime, and applicable source changes are published in accordance with the licence. This acknowledgement recognises the upstream project's work; Project Lunaria's authors do not endorse DroidBox.
