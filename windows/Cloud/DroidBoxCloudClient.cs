@@ -500,13 +500,32 @@ public sealed class DroidBoxCloudClient
     private static PersistedState LoadState()
     {
         if (!File.Exists(StatePath))
-            return new PersistedState { DeviceKey = Base64Url(RandomNumberGenerator.GetBytes(32)) };
+            return CreateNewState();
 
-        var encrypted = File.ReadAllBytes(StatePath);
-        var plain = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
-        return JsonSerializer.Deserialize<PersistedState>(plain, JsonOptions)
-               ?? new PersistedState { DeviceKey = Base64Url(RandomNumberGenerator.GetBytes(32)) };
+        try
+        {
+            var encrypted = File.ReadAllBytes(StatePath);
+            var plain = ProtectedData.Unprotect(encrypted, Entropy, DataProtectionScope.CurrentUser);
+            var state = JsonSerializer.Deserialize<PersistedState>(plain, JsonOptions);
+            if (state is null || string.IsNullOrWhiteSpace(state.DeviceKey))
+                return CreateNewState();
+
+            return state;
+        }
+        catch (CryptographicException)
+        {
+            // A Windows account migration or damaged DPAPI file must not permanently block sign-in.
+            return CreateNewState();
+        }
+        catch (JsonException)
+        {
+            // Recover from a truncated/corrupt session file; the next successful save replaces it.
+            return CreateNewState();
+        }
     }
+
+    private static PersistedState CreateNewState() =>
+        new() { DeviceKey = Base64Url(RandomNumberGenerator.GetBytes(32)) };
 
     private static void SaveState(PersistedState state)
     {
