@@ -93,3 +93,15 @@ The modern Windows dashboard and About window are integrated with the native Win
 - Commit: `567078898d2b49a643dcec5c573a9058b9f17dc7`.
 - New CI runs triggered on this commit: smoke APK #47656256226, Windows shell #47656256301, Lunaria source build #47656256289, full installer/runtime smoke #47656256258. These were queued/pending at the time of this update.
 - Earlier source-build and installer workflows for commit `b490648b1efdee5bce670d7a487ed11e37687fea` were still reported in progress; they had not produced artifacts or final smoke results. Do not treat the preview as ready until the new runs complete.
+
+
+## Current engineering checkpoint — 2026-12-06 (authoritative latest update)
+
+- Current branch: `feature/nkk-native-runtime-fork`; PR #11 remains open and draft.
+- Latest fully validated CI head: `f821d0bd83b66be1f9036d91002d0bedc6b745b8`. Windows shell, Lunaria Windows x64 source build, smoke APK build, and integrated installer/native Windows smoke all passed: [shell](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47659046600), [runtime](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47659046543), [smoke APK](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47659046541), [installer + native smoke](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47659046538).
+- The installer preview artifact was uploaded by run 47659046538. The public-release step was skipped because this is a feature branch.
+- Commit `f821d0b` registers the discovery process before start, prevents duplicate discovery windows, stops the monitor when discovery exits, and terminates the discovery process tree when the dashboard closes.
+- Follow-up commit `e748885` cleans up the discovery process and timer if startup or monitor initialization throws after process creation. README commit `62209d5` corrects the opaque-surface description, lists AAB intake, and updates current build status.
+- The follow-up commits `e748885` and `62209d5` have not yet been validated by CI. Check the latest branch-head workflows before relying on them.
+- Hosted CI is not a substitute for testing on the physical Windows 11 laptop. The original crash-reproducing APK, real user APKs, input, audio, persistence, ABI coverage and security review remain release gates.
+- Stable release remains v0.1.112. Do not merge PR #11 or publish a release until the physical-device and compatibility gates are satisfied.
