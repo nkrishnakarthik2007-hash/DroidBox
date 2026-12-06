@@ -105,3 +105,18 @@ The modern Windows dashboard and About window are integrated with the native Win
 - The follow-up commits `e748885` and `62209d5` have not yet been validated by CI. Check the latest branch-head workflows before relying on them.
 - Hosted CI is not a substitute for testing on the physical Windows 11 laptop. The original crash-reproducing APK, real user APKs, input, audio, persistence, ABI coverage and security review remain release gates.
 - Stable release remains v0.1.112. Do not merge PR #11 or publish a release until the physical-device and compatibility gates are satisfied.
+
+
+## Current engineering checkpoint — 2026-12-06 (latest head)
+
+- Current branch: `feature/nkk-native-runtime-fork`; PR #11 remains open and draft. Current head: `7ba40454d931fd8d8e6ec93f151470a6d42242a3`.
+- Smoke-test APK build [47667206776](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667206776) passed.
+- Windows x64 UCRT source build [47667206794](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667206794) was still running at the latest check, compiling the pinned Lunaria source.
+- Integrated installer and native Windows smoke [47667206953](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47667206953) was still running at the latest check. WPF build, self-contained publish and APK inspector bundling passed; runtime bundling was in progress. Recheck both workflows before describing this head as fully validated.
+- Earlier code head `e44620e451ebaa55a453b3a3553cf4c2e9fb4786` passed Windows shell build, source-built runtime, integrated installer packaging and native smoke. Its controlled smoke test exercised the JNI varargs probe, initialized ANGLE/EGL, reached Activity `onResume`, parsed guest UI and captured a non-black compositor frame.
+- The launcher now discovers installed Edge/Chrome for the optional Windows WebView bridge, respects an explicit `LUNARIA_WEB_BROWSER` override and logs the selected executable. This is path discovery only; physical WebView/CDP behavior still requires Windows 11 testing.
+- Runtime preflight checks for Android framework `resources.arsc` rather than hard-coding compiler-specific DLL names. Packaging resolves the runtime's PE import closure.
+- The in-app updater targets stable GitHub releases; development-branch preview artifacts are not offered by that stable update channel. Existing stable installations need a separately approved stable release before receiving the new runtime.
+- AndroidX SplashScreen compatibility remains unresolved. The pinned runtime declares SplashScreen classes but its Activity framework-gap registration does not currently provide a functional `Activity.getSplashScreen()` handoff. Do not add a no-op stub; obtain the original APK stack trace and implement the required platform behavior.
+- Hosted CI does not replace physical Windows 11 testing. The original Sai Sathwika APK, SplashScreen path, real WebView behavior, input, audio, persistence, ABI coverage and security review remain release gates.
+- Stable release remains v0.1.112. Do not merge PR #11 or publish a release without explicit approval and completion of the physical-device and compatibility gates.
