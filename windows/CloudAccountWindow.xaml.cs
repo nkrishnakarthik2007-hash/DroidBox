@@ -31,7 +31,7 @@ public partial class CloudAccountWindow : Window
             }
 
             AccountText.Text = email;
-            DeviceText.Text = $"{Environment.MachineName} · Ready to register";
+            DeviceText.Text = $"{Environment.MachineName} · Registration not checked";
             RegisterButton.IsEnabled = true;
             SignOutButton.IsEnabled = true;
             SignInButton.IsEnabled = false;
@@ -68,6 +68,7 @@ public partial class CloudAccountWindow : Window
             await _cloud.RegisterCurrentDeviceAsync(_signInCancellation.Token);
             DeviceText.Text = $"{Environment.MachineName} · Registered";
             await RefreshAccountStatusAsync();
+            DeviceText.Text = $"{Environment.MachineName} · Registered";
             StatusText.Text = "DroidBox is connected and this PC is registered.";
         }
         catch (OperationCanceledException)
@@ -102,6 +103,7 @@ public partial class CloudAccountWindow : Window
             StatusText.Text = "Registering this Windows installation…";
             await _cloud.RegisterCurrentDeviceAsync();
             DeviceText.Text = $"{Environment.MachineName} · Registered";
+            RegisterButton.IsEnabled = true;
             StatusText.Text = "This PC is registered to your DroidBox account.";
         }
         catch (Exception ex)
