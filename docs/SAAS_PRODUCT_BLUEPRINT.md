@@ -1,6 +1,6 @@
 # NKK DroidBox — SaaS Product Blueprint
 
-Status: product architecture proposal; implementation and production deployment have not started.
+Status: architecture proposal with an initial Supabase cloud database provisioned; authentication, API endpoints, web console and production deployment are not yet implemented.
 Created: 2026-12-06
 Branch: `feature/nkk-saas-product-foundation`
 
@@ -112,6 +112,21 @@ Do not put service-role keys, billing secrets, signing private keys or database 
 
 All tenant-owned records must carry a workspace identifier and be checked against the authenticated principal. Never trust a workspace ID supplied by the client without authorisation.
 
+### First deployed database foundation (2026-12-06)
+
+The first NKK-controlled Supabase project is provisioned in Mumbai (ap-south-1):
+
+- Project: `nkk-droidbox-cloud`
+- Project reference: `tidusbmdistrensvszep`
+- Initial tables: `profiles`, `devices`, `app_library`, `user_preferences`
+- All four tables have Row Level Security enabled.
+- Access is restricted to the authenticated role; anonymous table privileges were explicitly revoked.
+- Policies scope every row to `auth.uid()`. App-library device references also enforce matching device ownership through a composite foreign key.
+- The first schema stores app metadata only. APK binaries, local file paths, Android app data and credentials are not uploaded.
+- Security Advisor returned no findings. A foreign-key index was added after the first performance review.
+
+This is an account-scoped foundation, not yet the full workspace/membership, subscription, entitlement or audit model described above. No Auth provider settings, user accounts, API functions, billing integration, secrets, web console or desktop integration have been configured. Keep this environment as the initial development backend; provision a separate production project before public launch.
+
 ## 6. Desktop activation and offline behaviour
 
 1. The user chooses **Sign in** in DroidBox.
@@ -219,8 +234,11 @@ The installer size is not the primary performance target. Measure memory and CPU
 
 ## 11. Current implementation status
 
-- This file is an architecture and delivery blueprint only.
-- No cloud project, database, authentication provider, billing account, production API or web console has been provisioned by this change.
+- Product architecture and local-first SaaS boundaries are documented.
+- Initial NKK-controlled Supabase development project is provisioned; see the database foundation in section 5.
+- Four account-scoped tables are deployed with RLS, authenticated-only grants and ownership policies.
+- Database verification confirmed RLS enabled on every table, authenticated read/write access, no anonymous SELECT access, and zero Security Advisor findings.
+- Authentication provider configuration, API/Edge Functions, workspace/subscription/entitlement schema, web console, billing and desktop integration are not implemented.
 - Existing WPF desktop and experimental local runtime remain the product foundation.
-- The existing stable release and draft runtime PR are not merged or changed by this document.
-- The first implementation decision requiring account-owner input is the cloud provider/project. Provisioning must happen in an account controlled by NKK, not in an assistant-owned environment.
+- The existing stable release and draft runtime PR are not merged or changed by this work.
+- Before public launch, create a separate production project, configure Auth and secrets, add tenant-isolation tests, and complete backup/restore and billing/security reviews.
