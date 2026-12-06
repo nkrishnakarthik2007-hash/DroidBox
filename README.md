@@ -7,9 +7,9 @@ DroidBox is a native Windows 11 launcher with a local Android-package library an
 
 ## Product experience
 
-- Windows-native WPF application with a custom NKK title bar, Mica-style dark surfaces, minimise/maximise/restore/close controls, and immersive F11 mode.
+- Windows-native WPF application with a custom NKK title bar, opaque dark surfaces, minimise/maximise/restore/close controls, and immersive F11 mode.
 - Responsive local APK library with real package icons where available, Add app, selection, launch and removal.
-- Supports APK, XAPK, APKM and APKS package intake.
+- Supports APK, XAPK, APKM, APKS and AAB package intake.
 - Runtime components are managed by DroidBox; ordinary users do not need to browse for an executable.
 - Dedicated Diagnostics & activity window with readable logs, severity filters, local log-folder access, and a PowerShell log-bundle command.
 - Branded NKK application icon, installer, Start menu/taskbar identity, startup splash, and in-app updates.
@@ -17,9 +17,9 @@ DroidBox is a native Windows 11 launcher with a local Android-package library an
 
 ## Current status
 
-- The Windows shell builds through GitHub Actions and is distributed as a self-contained Windows x64 Velopack installer.
+- The Windows shell and pinned Lunaria Windows x64 runtime build through GitHub Actions; the feature branch produces a self-contained Windows x64 Velopack installer preview.
 - Latest published stable release: [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112) (2026-11-28).
-- Draft PR #11 pins Lunaria source and builds a Windows x64 runtime from source. Its Windows CI integration test now observes the JNI varargs regression probe, initializes ANGLE/EGL, reaches Android Activity `onResume`, parses the guest UI, and captures a non-black compositor frame from the NKK smoke-test APK.
+- Draft PR #11 pins Lunaria source and builds a Windows x64 runtime from source. Latest validated head `f821d0b` passed Windows shell, runtime source-build, smoke-APK and integrated installer/native-smoke workflows. The integrated test observes the JNI varargs regression probe, initializes ANGLE/EGL, reaches Android Activity `onResume`, parses the guest UI, and captures a non-black compositor frame from the NKK smoke-test APK. The subsequent discovery-startup cleanup commit is awaiting its own CI result.
 - This is a meaningful CI rendering milestone, not a physical-device result. The user's original crash reproducer still needs to be retested on the actual Windows 11 laptop before the runtime is promoted or released.
 - Your own APK may still fail because Android API coverage, native libraries, graphics, WebView and device-specific behavior vary.
 - APK execution is not sandboxed. Only run APKs you trust.
