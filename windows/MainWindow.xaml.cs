@@ -573,8 +573,11 @@ public partial class MainWindow : Window
         _inspection = new CancellationTokenSource();
         _selectedApkPath = entry.ApkPath;
         UpdateRunButton();
+        var importedOn = entry.ImportedAtUtc == DateTime.MinValue
+            ? "Import date unavailable"
+            : $"Added {entry.ImportedAtUtc.ToLocalTime():dd MMM yyyy}";
         FileInfoText.Text = File.Exists(entry.ApkPath)
-            ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · {Path.GetExtension(entry.ApkPath).TrimStart('.').ToUpperInvariant()} · Added {entry.ImportedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.CurrentCulture)}"
+            ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · {Path.GetExtension(entry.ApkPath).TrimStart('.').ToUpperInvariant()} · {importedOn}"
             : "Package file is missing. Remove and add it again.";
         InspectStatus.Text = "Reading app details…";
         MetadataText.Text = "";
