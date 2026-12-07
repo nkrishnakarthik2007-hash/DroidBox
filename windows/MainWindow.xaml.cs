@@ -440,6 +440,8 @@ public partial class MainWindow : Window
                     || (app.PackageName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
                     || (app.PackageSummary?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
             _appView.Refresh();
+            if (AppLibraryList.SelectedItem is ApkLibraryEntry selected && !_appView.Contains(selected))
+                AppLibraryList.SelectedItem = null;
         }
         UpdateLibraryEmptyStates();
     }
@@ -537,7 +539,10 @@ public partial class MainWindow : Window
     {
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry)
         {
+            _inspection?.Cancel();
+            _selectedApkPath = null;
             SelectedAppDetailsPanel.Visibility = Visibility.Collapsed;
+            UpdateRunButton();
             return;
         }
         SelectedAppDetailsPanel.Visibility = Visibility.Visible;
