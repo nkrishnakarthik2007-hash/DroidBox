@@ -326,6 +326,7 @@ public partial class MainWindow : Window
         OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
         var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
         var runtimeRunning = _activeRuntimeProcess is { HasExited: false };
+        StopRuntimeButton.IsEnabled = runtimeRunning;
         if (runtimeRunning)
             SetRuntimeHealth("Runtime process running", "Process is active · Android environment and app rendering are not yet confirmed.", Color.FromRgb(102, 220, 180));
         else if (_runtimeHealthTitle is not null && _runtimeHealthDetail is not null && _runtimeHealthColor.HasValue)
@@ -980,6 +981,7 @@ public partial class MainWindow : Window
             if (_activeRuntimeProcess is { HasExited: false } process)
             {
                 process.Kill(entireProcessTree: true);
+                StopRuntimeButton.IsEnabled = false;
                 InspectStatus.Text = "Stop requested for the runtime process.";
             }
             else
