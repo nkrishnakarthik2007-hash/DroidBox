@@ -91,6 +91,19 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; return; }
         if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; return; }
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.F)
+        {
+            AppSearchBox.Focus();
+            AppSearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && AppSearchBox.IsKeyboardFocusWithin && !string.IsNullOrWhiteSpace(AppSearchBox.Text))
+        {
+            AppSearchBox.Clear();
+            e.Handled = true;
+            return;
+        }
         if (_isFullscreen && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.M)
         {
             FullscreenControls.Visibility = FullscreenControls.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
