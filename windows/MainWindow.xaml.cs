@@ -440,10 +440,18 @@ public partial class MainWindow : Window
     private void UpdateLibraryEmptyStates()
     {
         var hasNoApps = _apps.Count == 0;
+        var query = AppSearchBox.Text.Trim();
+        var visibleCount = _appView?.Cast<object>().Count() ?? _apps.Count;
+        AppCountText.Text = string.IsNullOrWhiteSpace(query)
+            ? $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}"
+            : $"  ·  {visibleCount} of {_apps.Count} apps";
+
         EmptyState.Visibility = hasNoApps ? Visibility.Visible : Visibility.Collapsed;
-        SearchEmptyState.Visibility = !hasNoApps && (_appView?.IsEmpty ?? false)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        var noSearchResults = !hasNoApps && (_appView?.IsEmpty ?? false);
+        SearchEmptyState.Text = string.IsNullOrWhiteSpace(query)
+            ? "No apps match your search."
+            : $"No apps match “{query}”. Try another app name or package ID.";
+        SearchEmptyState.Visibility = noSearchResults ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RefreshLibraryButton_Click(object sender, RoutedEventArgs e)
