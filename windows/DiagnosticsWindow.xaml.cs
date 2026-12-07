@@ -154,6 +154,7 @@ finally {
             SessionTimelineText.Text = BuildSessionTimeline(files
                 .Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
                 .Take(4).ToArray());
+            ErrorSummaryText.Text = BuildErrorSummary(files);
             var activeSelection = SessionFilter.SelectedItem as string ?? "All recent logs";
             var visibleFiles = activeSelection == "All recent logs"
                 ? files
@@ -188,6 +189,46 @@ finally {
             LogText.Text = _allText;
         }
     }
+    private static string BuildErrorSummary(string[] logFiles)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var total = 0;
+        foreach (var file in logFiles)
+        {
+            try
+            {
+                foreach (var line in File.ReadLines(file).TakeLast(3000))
+                {
+                    if (!IsFailureLine(line)) continue;
+                    total++;
+                    var category = CategorizeFailure(line);
+                    counts[category] = counts.GetValueOrDefault(category) + 1;
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        if (total == 0) return "ERROR SUMMARY  ·  No error-like entries found in recent logs.";
+        var top = counts.OrderByDescending(item => item.Value).ThenBy(item => item.Key, StringComparer.Ordinal)
+            .Take(4).Select(item => $"{item.Key}: {item.Value}");
+        return $"ERROR SUMMARY  ·  {total} error-like entries  ·  " + string.Join("  ·  ", top);
+    }
+
+    private static string CategorizeFailure(string line)
+    {
+        var message = StripPrefix(line);
+        if (ContainsAny(message, "vcruntime", "msvcp", "dll was not found", "0xc0000135")) return "Missing dependency";
+        if (ContainsAny(message, "access denied", "permission denied", "unauthorizedaccess")) return "Permissions";
+        if (ContainsAny(message, "vulkan", "opengl", "egl", "d3d", "renderer", "gpu")) return "Graphics";
+        if (ContainsAny(message, "out of memory", "allocation failed", "not enough memory")) return "Memory";
+        if (ContainsAny(message, "address already in use", "port already", "bind failed")) return "Network / port";
+        if (ContainsAny(message, "android initialization", "android initialisation", "guest boot", "system_server")) return "Android startup";
+        if (ContainsAny(message, "activitynotfoundexception", "install_failed", "apk launch", "launch package", "no activity found")) return "APK launch";
+        if (ContainsAny(message, "segmentation fault", "access violation", "0xc0000005", "panic")) return "Runtime crash";
+        return "Other";
+    }
+
     private static string BuildSessionTimeline(string[] sessionFiles)
     {
         if (sessionFiles.Length == 0) return "No runtime sessions recorded yet.";
