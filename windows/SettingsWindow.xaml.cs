@@ -11,12 +11,13 @@ public partial class SettingsWindow : Window
     private readonly Action _openDiagnostics;
     private string? _selectedRuntimePath;
 
-    public SettingsWindow(string? runtimePath, string dataFolder, Action<string?> onRuntimeChanged, Action openDiagnostics)
+    public SettingsWindow(string? runtimePath, string dataFolder, Action<string?> onRuntimeChanged, Action openDiagnostics, Action checkUpdates)
     {
         InitializeComponent();
         _selectedRuntimePath = runtimePath;
         _onRuntimeChanged = onRuntimeChanged;
         _openDiagnostics = openDiagnostics;
+        _checkUpdates = checkUpdates;
         DataFolderText.Text = dataFolder;
         RefreshRuntimeDisplay();
     }
@@ -64,6 +65,13 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        RuntimeStatusText.Text = "Update check started. See the main launcher for its result.";
+        _checkUpdates();
+    }
+
+    private readonly Action _checkUpdates;
     private void OpenDiagnosticsButton_Click(object sender, RoutedEventArgs e) => _openDiagnostics();
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
