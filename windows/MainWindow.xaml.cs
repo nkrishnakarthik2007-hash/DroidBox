@@ -770,6 +770,7 @@ public partial class MainWindow : Window
             return;
         }
         RuntimeDiagnosticsText.Text = "Checking runtime and Windows host…";
+        SetRuntimeHealth("Runtime diagnostics running", "The diagnostic command is being tested; Android app launch is not being tested.", Color.FromRgb(112, 170, 245));
         Process? process = null;
         try
         {
@@ -786,20 +787,27 @@ public partial class MainWindow : Window
             var error = (await stderr).text;
             if (process.ExitCode == 0)
             {
-                RuntimeDiagnosticsText.Text = "Runtime diagnostics completed.\n" + (output.Length > 1800 ? output[..1800] : output);
+                RuntimeDiagnosticsText.Text = "Runtime diagnostic command exited successfully.\n" + (output.Length > 1800 ? output[..1800] : output);
+                SetRuntimeHealth("Runtime diagnostic passed", "The executable answered its diagnostics command; Android initialisation and app rendering remain unverified.", Color.FromRgb(102, 220, 180));
             }
             else
             {
                 var detail = string.IsNullOrWhiteSpace(error) ? output : error;
                 RuntimeDiagnosticsText.Text = $"Diagnostics exited with code {process.ExitCode}.\n" + (detail.Length > 1400 ? detail[..1400] : detail);
+                SetRuntimeHealth("Runtime diagnostic failed", $"Diagnostic command exited with code {process.ExitCode}. See Runtime & compatibility for details.", Color.FromRgb(224, 112, 112));
             }
         }
         catch (OperationCanceledException)
         {
             try { if (process is { HasExited: false }) process.Kill(entireProcessTree: true); } catch { }
             RuntimeDiagnosticsText.Text = "Runtime diagnostics timed out after 12 seconds.";
+            SetRuntimeHealth("Runtime diagnostic timed out", "The diagnostic command did not finish within 12 seconds.", Color.FromRgb(224, 112, 112));
         }
-        catch (Exception ex) { RuntimeDiagnosticsText.Text = "Runtime diagnostics failed: " + (ex.Message.Length > 500 ? ex.Message[..500] : ex.Message); }
+        catch (Exception ex)
+        {
+            RuntimeDiagnosticsText.Text = "Runtime diagnostics failed: " + (ex.Message.Length > 500 ? ex.Message[..500] : ex.Message);
+            SetRuntimeHealth("Runtime diagnostic failed", "Windows could not complete the runtime diagnostic command.", Color.FromRgb(224, 112, 112));
+        }
         finally { process?.Dispose(); }
     }
     private void RunAppButton_Click(object sender, RoutedEventArgs e)
@@ -884,6 +892,10 @@ public partial class MainWindow : Window
                 _activeRuntimeProcess = null;
                 StopRuntimeButton.IsEnabled = false;
                 UpdateRunButton();
+                RefreshOverviewCards();
+                SetRuntimeHealth(exitCode == 0 ? "Runtime process exited" : "Runtime process failed",
+                    exitCode == 0 ? "Process ended normally; Android initialisation and app rendering remain unverified." : $"Process exited with code {exitCode}; inspect the runtime log.",
+                    exitCode == 0 ? Color.FromRgb(240, 198, 111) : Color.FromRgb(224, 112, 112));
                 InspectStatus.Text = exitCode == 0 ? $"Runtime process ended normally, but this does not confirm that the Android app rendered. Open readable diagnostics. Log: {logPath}" : $"Runtime failed (exit code {exitCode}). Open diagnostics for the cause. Log: {logPath}";
                 if (exitCode != 0)
                 {
@@ -906,6 +918,9 @@ public partial class MainWindow : Window
             _activeRuntimeProcess = process;
             StopRuntimeButton.IsEnabled = true;
             RunAppButton.IsEnabled = false;
+            RefreshOverviewCards();
+            SetRuntimeHealth("Runtime process started", $"Process ID {process.Id}; Android initialisation and app rendering are not yet confirmed.", Color.FromRgb(102, 220, 180));
+            RunAppButton.IsEnabled = false;
             WriteRuntimeLog("droidbox", $"Started PID {process.Id}; APK: {_selectedApkPath}");
             AppLog.Info($"Android runtime process started. PID={process.Id}; log={logPath}");
             InspectStatus.Text = $"Runtime started (PID {process.Id}). Log: {logPath}. This does not confirm successful APK rendering.";
@@ -913,6 +928,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Error("Android runtime launch failed before the process was fully started.", ex);
+            SetRuntimeHealth("Runtime launch failed", "Windows could not start the selected runtime process.", Color.FromRgb(224, 112, 112));
             InspectStatus.Text = "Android runtime launch failed.";
             MessageBox.Show(ex.Message, "DroidBox", MessageBoxButton.OK, MessageBoxImage.Error);
         }
