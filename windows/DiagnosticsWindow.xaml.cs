@@ -193,6 +193,8 @@ finally {
                     : "";
                 var summary = $"{timestamp}  ·  PID {pid}  ·  {state}{duration}  ·  {errors} error-like log line(s)";
                 summary += Environment.NewLine + "   " + BuildStageAssessment(lines, start);
+                var nextStep = BuildNextStep(lines, start);
+                if (nextStep is not null) summary += Environment.NewLine + "   NEXT STEP  ·  " + nextStep;
                 if (firstFailure is not null)
                 {
                     var firstMessage = StripPrefix(firstFailure);
@@ -234,6 +236,30 @@ finally {
                 ? "Launch signal recorded · rendering unverified" : "Not confirmed";
 
         return $"STAGES  ·  Windows: {windowsStage}  ·  Android: {androidStage}  ·  APK: {apkStage}";
+    }
+
+    private static string? BuildNextStep(string[] lines, string? startEvent)
+    {
+        var log = string.Join(Environment.NewLine, lines);
+        if (startEvent is null && ContainsAny(log, "process.start", "win32exception", "failed to start runtime", "runtime launch failed"))
+            return "Verify the selected runtime executable exists, then check Windows permissions and required runtime dependencies.";
+
+        if (ContainsAny(log, "android initialization failed", "android initialisation failed", "guest boot failed", "failed to start system_server"))
+            return "Inspect the first Android initialisation error and verify the runtime image and configuration files are present.";
+
+        if (ContainsAny(log, "activitynotfoundexception", "install_failed", "unable to find explicit activity", "no activity found", "apk launch failed", "failed to launch package"))
+            return "Check the APK installation result and confirm the package contains a launchable activity.";
+
+        if (startEvent is not null && !ContainsAny(log,
+            "android boot completed", "guest boot completed", "system boot completed", "sys.boot_completed=1", "android guest ready"))
+            return "Windows started the process, but Android boot is not confirmed. Inspect the earliest runtime output for guest startup errors.";
+
+        if (ContainsAny(log, "android boot completed", "guest boot completed", "system boot completed", "sys.boot_completed=1", "android guest ready")
+            && !ContainsAny(log, "apk launch succeeded", "successfully launched package", "activity started for package",
+                "activitynotfoundexception", "install_failed", "unable to find explicit activity", "no activity found", "apk launch failed", "failed to launch package"))
+            return "Android boot signal found, but APK launch is unverified. Retry the app and inspect its package or activity errors.";
+
+        return null;
     }
 
     private static bool ContainsAny(string source, params string[] patterns)
