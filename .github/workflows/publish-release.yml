@@ -309,17 +309,27 @@ jobs:
           $install = Start-Process -FilePath $setup.FullName -ArgumentList @("--silent", "--installto", $installRoot, "--log", $setupLog) -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "DroidBox Setup.exe returned exit code $($install.ExitCode)." }
 
-          $rootStub = Join-Path $installRoot "DroidBox.Windows.exe"
-          $updateExe = Join-Path $installRoot "Update.exe"
-          $currentExe = Join-Path $installRoot "current/DroidBox.Windows.exe"
-          $runtimeExe = Join-Path $installRoot "current/runtime/Lunaria/lunaria.exe"
-          $versionFile = Join-Path $installRoot "current/sq.version"
-          foreach ($required in @($rootStub, $updateExe, $currentExe, $runtimeExe, $versionFile)) {
-            if (-not (Test-Path $required -PathType Leaf)) { throw "Installed DroidBox file is missing: $required" }
+          # Velopack's execution-stub filename follows package metadata and can differ
+          # from --mainExe. Discover the installed layout instead of hard-coding its name.
+          $installedFiles = @(Get-ChildItem $installRoot -Recurse -File -ErrorAction SilentlyContinue)
+          $updateExe = $installedFiles | Where-Object { $_.Name -eq "Update.exe" } | Select-Object -First 1
+          $currentExe = $installedFiles | Where-Object { $_.Name -eq "DroidBox.Windows.exe" -and $_.Directory.Name -eq "current" } | Select-Object -First 1
+          $runtimeExe = $installedFiles | Where-Object { $_.Name -eq "lunaria.exe" -and $_.Directory.Name -eq "Lunaria" } | Select-Object -First 1
+          $versionFile = $installedFiles | Where-Object { $_.Name -eq "sq.version" -and $_.Directory.Name -eq "current" } | Select-Object -First 1
+          $rootLaunchers = @($installedFiles | Where-Object { $_.Extension -eq ".exe" -and $_.Name -ne "Update.exe" -and $_.Directory.Name -ne "current" })
+          foreach ($required in @(
+            @{ Name = "Velopack updater"; File = $updateExe },
+            @{ Name = "DroidBox application payload"; File = $currentExe },
+            @{ Name = "Lunaria runtime"; File = $runtimeExe },
+            @{ Name = "Velopack version metadata"; File = $versionFile }
+          )) {
+            if (-not $required.File) { throw "Installed DroidBox file is missing: $($required.Name). Files found: $($installedFiles.FullName -join '; ')" }
           }
-          "PASS: silent installer created the launcher, updater, app payload, version metadata and Lunaria runtime." | Set-Content $resultFile
+          if ($rootLaunchers.Count -eq 0) { throw "Velopack execution stub was not found. Files found: $($installedFiles.FullName -join '; ')" }
+          $updatePath = $updateExe.FullName
+          "PASS: silent installer created the Velopack launcher ($($rootLaunchers[0].Name)), updater, app payload, version metadata and Lunaria runtime." | Set-Content $resultFile
 
-          $uninstall = Start-Process -FilePath $updateExe -ArgumentList @("uninstall", "--silent", "--log", $uninstallLog) -Wait -PassThru
+          $uninstall = Start-Process -FilePath $updatePath -ArgumentList @("uninstall", "--silent", "--log", $uninstallLog) -Wait -PassThru
           if ($uninstall.ExitCode -ne 0) { throw "DroidBox Update.exe uninstall returned exit code $($uninstall.ExitCode)." }
           if ((Test-Path $currentExe) -or (Test-Path $updateExe)) { throw "DroidBox files remain after the uninstall command." }
           "PASS: Velopack Update.exe silently uninstalled the test installation." | Add-Content $resultFile
