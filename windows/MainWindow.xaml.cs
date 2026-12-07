@@ -390,8 +390,28 @@ public partial class MainWindow : Window
     }
     private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var about = new AboutWindow(_runtimePath) { Owner = this };
-        about.ShowDialog();
+        var dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+        var settings = new SettingsWindow(
+            _runtimePath,
+            dataFolder,
+            ApplyRuntimeSelection,
+            () =>
+            {
+                var diagnostics = new DiagnosticsWindow { Owner = this };
+                diagnostics.ShowDialog();
+            })
+        { Owner = this };
+        settings.ShowDialog();
+    }
+
+    private void ApplyRuntimeSelection(string? runtimePath)
+    {
+        _runtimePath = runtimePath;
+        RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
+            ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+            : "NKK DroidBox Runtime will be auto-detected from this installation.";
+        SaveRuntimeSettings();
+        UpdateRunButton();
     }
 
     private void CloudAccountButton_Click(object sender, RoutedEventArgs e)
@@ -924,30 +944,34 @@ public partial class MainWindow : Window
     {
         try
         {
-            // Prefer the runtime shipped with this app version. This also migrates
-            // installations that previously saved a path to an older Stubuika build.
-            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
-            if (Directory.Exists(bundledRoot))
-                _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
-            // Backward-compatible fallback for older preview builds.
+            // Honour a valid user-selected runtime first. A null saved path means
+            // automatic detection and keeps the bundled runtime as the default.
+            if (File.Exists(SettingsPath))
+            {
+                var settings = JsonSerializer.Deserialize<RuntimeSettings>(File.ReadAllText(SettingsPath));
+                if (!string.IsNullOrWhiteSpace(settings?.RuntimePath) && File.Exists(settings.RuntimePath))
+                    _runtimePath = settings.RuntimePath;
+            }
+
+            if (string.IsNullOrWhiteSpace(_runtimePath))
+            {
+                var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
+                if (Directory.Exists(bundledRoot))
+                    _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+            }
             if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var previousRuntimeRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
                 if (Directory.Exists(previousRuntimeRoot))
                     _runtimePath = Directory.EnumerateFiles(previousRuntimeRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
-            if (string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(SettingsPath))
-            {
-                var settings = JsonSerializer.Deserialize<RuntimeSettings>(File.ReadAllText(SettingsPath));
-                if (!string.IsNullOrWhiteSpace(settings?.RuntimePath) && File.Exists(settings.RuntimePath))
-                    _runtimePath = settings.RuntimePath;
-            }
-            if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
+            if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var legacyRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Stubuika");
                 if (Directory.Exists(legacyRoot))
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
+
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
                 ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
                 : "NKK DroidBox Runtime is missing from this build.";
