@@ -18,9 +18,10 @@ DroidBox is a native Windows 11 launcher with a local Android-package library an
 ## Current status
 
 - The Windows shell builds through GitHub Actions and is distributed as a self-contained Windows x64 Velopack installer.
-- Latest published stable release: [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112) (2026-11-28).
-- Draft PR #11 pins Lunaria source and builds a Windows x64 runtime from source. Its Windows CI integration test now observes the JNI varargs regression probe, initializes ANGLE/EGL, reaches Android Activity `onResume`, parses the guest UI, and captures a non-black compositor frame from the NKK smoke-test APK.
-- This is a meaningful CI rendering milestone, not a physical-device result. The user's original crash reproducer still needs to be retested on the actual Windows 11 laptop before the runtime is promoted or released.
+- Latest published stable release on the default branch at the time of this update: [v0.1.112](https://github.com/nkrishnakarthik2007-hash/DroidBox/releases/tag/v0.1.112) (2026-11-28). The current PR preview has not been published as a stable release.
+- Draft PR #19 (`feature/nkk-saas-product-foundation-clean`) currently contains the NKK cloud/account foundation, Windows dashboard polish, the pinned Lunaria source-build and DroidBox runtime branding pipeline, plus installer/update packaging.
+- Latest verified PR head: `df1a65e06903f33614e83049dcc1f9637e17127c`. Its GitHub Actions checks passed for the WPF shell, Python inspector tests, web console checks, Android smoke APK, source-built Windows x64 runtime, native Windows runtime smoke test, Velopack packaging, and silent installer install/uninstall lifecycle.
+- The runtime smoke test demonstrates basic startup/rendering only. It does not establish broad Android app compatibility, input/storage/audio behaviour, or physical-device success. The installer is a CI preview, not a published stable release; it has not yet been tested on the user's Windows 11 laptop.
 - Your own APK may still fail because Android API coverage, native libraries, graphics, WebView and device-specific behavior vary.
 - APK execution is not sandboxed. Only run APKs you trust.
 
