@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
         Background="#0E1424" Foreground="#F4F6FF">
     <Window.Resources>
-        <Style TargetType="Button">
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="Background" Value="#6257E8"/>
             <Setter Property="BorderBrush" Value="#8B80FF"/>
