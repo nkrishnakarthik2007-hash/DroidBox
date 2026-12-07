@@ -109,6 +109,20 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Down && AppSearchBox.IsKeyboardFocusWithin && _appView is not null && !_appView.IsEmpty)
+        {
+            var target = AppLibraryList.SelectedItem as ApkLibraryEntry;
+            if (target is null || !_appView.Contains(target))
+                target = _appView.Cast<ApkLibraryEntry>().FirstOrDefault();
+            if (target is not null)
+            {
+                AppLibraryList.SelectedItem = target;
+                AppLibraryList.ScrollIntoView(target);
+                AppLibraryList.Focus();
+                e.Handled = true;
+                return;
+            }
+        }
         if (e.Key == Key.Enter && AppLibraryList.IsKeyboardFocusWithin
             && AppLibraryList.SelectedItem is ApkLibraryEntry && RunAppButton.IsEnabled)
         {
