@@ -79,7 +79,7 @@ finally {
     }
     private void RefreshLogs(bool preserveFollow = false)
     {
-        var followTail = preserveFollow && LogText.ScrollableHeight - LogText.VerticalOffset < 48;
+        var followTail = preserveFollow && Math.Max(0, LogText.ExtentHeight - LogText.ViewportHeight) - LogText.VerticalOffset < 48;
         try
         {
             Directory.CreateDirectory(_directory);
@@ -144,16 +144,14 @@ finally {
                 var lines = File.ReadLines(file).TakeLast(3000).ToArray();
                 var start = lines.FirstOrDefault(line => line.Contains("Started PID ", StringComparison.OrdinalIgnoreCase));
                 var exit = lines.LastOrDefault(line => line.Contains("Runtime exited with code ", StringComparison.OrdinalIgnoreCase));
-                var errors = lines.Count(line =>
-                    line.Contains("fatal", StringComparison.OrdinalIgnoreCase)
-                    || line.Contains("exception", StringComparison.OrdinalIgnoreCase)
-                    || line.Contains("failed", StringComparison.OrdinalIgnoreCase)
-                    || line.Contains("error", StringComparison.OrdinalIgnoreCase));
+                var failureLines = lines.Where(IsFailureLine).ToArray();
+                var errors = failureLines.Length;
+                var firstFailure = failureLines.FirstOrDefault();
                 var timestamp = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss");
                 if (start is not null)
                 {
                     var close = start.IndexOf("] ", StringComparison.Ordinal);
-                    if (close > 1 && DateTimeOffset.TryParse(start[1..(close - 1)], out var startedAt))
+                    if (close > 1 && DateTimeOffset.TryParse(start[1..close], out var startedAt))
                         timestamp = startedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
                 }
 
@@ -179,7 +177,14 @@ finally {
                         : "Exit event recorded";
                 }
 
-                sessions.Add($"{timestamp}  ·  PID {pid}  ·  {state}  ·  {errors} error-like log line(s)");
+                var summary = $"{timestamp}  ·  PID {pid}  ·  {state}  ·  {errors} error-like log line(s)";
+                if (firstFailure is not null)
+                {
+                    var firstMessage = StripPrefix(firstFailure);
+                    if (firstMessage.Length > 150) firstMessage = firstMessage[..147] + "...";
+                    summary += Environment.NewLine + "   FIRST FAILURE  ·  " + firstMessage;
+                }
+                sessions.Add(summary);
             }
             catch (IOException)
             {
@@ -191,6 +196,20 @@ finally {
             }
         }
         return sessions.Count == 0 ? "No readable runtime sessions yet." : string.Join(Environment.NewLine, sessions);
+    }
+
+    private static bool IsFailureLine(string line)
+    {
+        var message = StripPrefix(line);
+        if (message.Contains("warning", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("warn:", StringComparison.OrdinalIgnoreCase)) return false;
+        return line.Contains("[stderr]", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("fatal", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("exception", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("failed", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("denied", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ExplainLine(string line)
