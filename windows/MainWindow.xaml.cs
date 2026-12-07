@@ -322,13 +322,29 @@ public partial class MainWindow : Window
         OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
         OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
         var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
-        OverviewRuntime.Text = runtimeReady ? "Available" : "Not detected";
-        SidebarRuntimeStatus.Text = runtimeReady ? "Runtime detected" : "Runtime not ready";
+        var runtimeRunning = _activeRuntimeProcess is { HasExited: false };
+        OverviewRuntime.Text = runtimeRunning ? "Running" : runtimeReady ? "Component found" : "Not detected";
+        SidebarRuntimeStatus.Text = runtimeRunning ? "Runtime process running" : runtimeReady ? "Runtime component found" : "Runtime not ready";
+        SidebarRuntimeDot.Fill = runtimeRunning ? new SolidColorBrush(Color.FromRgb(102, 220, 180))
+            : runtimeReady ? new SolidColorBrush(Color.FromRgb(240, 198, 111))
+            : new SolidColorBrush(Color.FromRgb(224, 112, 112));
+        RuntimeHealthDetail.Text = runtimeRunning
+            ? "Process is active · Android environment and app rendering are not yet confirmed."
+            : runtimeReady
+                ? "Executable file found · run diagnostics to test the runtime command."
+                : "Runtime executable missing · choose a runtime or repair this installation.";
         FirstRunRuntimeText.Text = runtimeReady
-            ? "DroidBox Runtime is present. This confirms the component is installed, not that every Android app is compatible."
+            ? "DroidBox Runtime component is present. This does not confirm Android initialisation or app compatibility."
             : "The bundled runtime was not found. Check the build or open Runtime & compatibility.";
         UpdateLibraryEmptyStates();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+    }
+
+    private void SetRuntimeHealth(string title, string detail, Color dotColor)
+    {
+        SidebarRuntimeStatus.Text = title;
+        RuntimeHealthDetail.Text = detail;
+        SidebarRuntimeDot.Fill = new SolidColorBrush(dotColor);
     }
 
     private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
