@@ -7,7 +7,7 @@
         Background="#0E1424" Foreground="#F4F6FF">
     <Window.Resources>
         <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource DroidBoxQuietButton}"/>
-    </Window.Resources>ces>
+    </Window.Resources>
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
