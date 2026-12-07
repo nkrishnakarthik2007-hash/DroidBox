@@ -79,11 +79,22 @@
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
          <StackPanel Grid.Row="0">
           <TextBlock x:Name="SelectedAppTitle" Text="Select an app to see its details" FontSize="13" FontWeight="SemiBold"/>
-          <TextBlock x:Name="InspectStatus" Text="Your Android apps stay on this PC." Foreground="#8F9DB9" FontSize="10" Margin="0,4,0,0" TextWrapping="Wrap"/>
-          <TextBlock x:Name="FileInfoText" Foreground="#8F9DB9" FontSize="9" Margin="0,3,0,0" TextWrapping="Wrap"/>
-          <TextBlock x:Name="MetadataText" Foreground="#B9C4D9" FontSize="9" Margin="0,3,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="InspectStatus" Text="Your Android apps stay on this PC." Foreground="#8F9DB9" FontSize="10" Margin="0,4,0,8" TextWrapping="Wrap"/>
+          <Border Background="#55202B40" CornerRadius="8" Padding="9" Margin="0,0,0,6">
+           <StackPanel>
+            <TextBlock Text="PACKAGE &amp; COMPATIBILITY" FontSize="8" FontWeight="Bold" Foreground="#AFA5FF" Margin="0,0,0,5"/>
+            <TextBlock x:Name="MetadataText" Foreground="#D0D8E8" FontSize="9" TextWrapping="Wrap"/>
+           </StackPanel>
+          </Border>
+          <Border Background="#33202B40" CornerRadius="8" Padding="9">
+           <StackPanel>
+            <TextBlock Text="LOCAL FILE" FontSize="8" FontWeight="Bold" Foreground="#8DA9D2" Margin="0,0,0,5"/>
+            <TextBlock x:Name="FileInfoText" Foreground="#B9C4D9" FontSize="9" TextWrapping="Wrap"/>
+           </StackPanel>
+          </Border>
          </StackPanel>
          <WrapPanel Grid.Row="1" Margin="0,10,0,0" HorizontalAlignment="Right">
+          <Button Content="Copy details" Click="CopyAppDetailsButton_Click" Style="{StaticResource QuietButton}" Margin="0,0,7,0" Padding="12,8" MinWidth="88"/>
           <Button Content="Copy ID" Click="CopyPackageNameButton_Click" Style="{StaticResource QuietButton}" Margin="0,0,7,0" Padding="12,8" MinWidth="72"/>
           <Button Content="Show file" Click="ShowPackageFileButton_Click" Style="{StaticResource QuietButton}" Margin="0,0,7,0" Padding="12,8" MinWidth="78"/>
           <Button Content="Remove" Click="RemoveAppButton_Click" Style="{StaticResource QuietButton}" Margin="0,0,7,0" Padding="12,8" MinWidth="72"/>
