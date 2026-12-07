@@ -287,7 +287,7 @@ public partial class MainWindow : Window
                 ? "Reading app details. The APK is not executed during inspection."
                 : "Package added. Runtime support depends on the Android app and its required features.";
             MetadataText.Text = "";
-            EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateLibraryEmptyStates();
             AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
 
         }
@@ -323,6 +323,30 @@ public partial class MainWindow : Window
         AppLibraryList.ScrollIntoView(AppLibraryList.SelectedItem ?? (_apps.Count > 0 ? _apps[0] : null));
         InspectStatus.Text = $"Your library contains {_apps.Count} Android package(s).";
     }
+    private void AppSearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        var query = AppSearchBox.Text.Trim();
+        if (_appView is not null)
+        {
+            _appView.Filter = item => item is ApkLibraryEntry app
+                && (string.IsNullOrWhiteSpace(query)
+                    || app.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || app.PackageName.Contains(query, StringComparison.OrdinalIgnoreCase)
+                    || app.PackageSummary.Contains(query, StringComparison.OrdinalIgnoreCase));
+            _appView.Refresh();
+        }
+        UpdateLibraryEmptyStates();
+    }
+
+    private void UpdateLibraryEmptyStates()
+    {
+        var hasNoApps = _apps.Count == 0;
+        EmptyState.Visibility = hasNoApps ? Visibility.Visible : Visibility.Collapsed;
+        SearchEmptyState.Visibility = !hasNoApps && (_appView?.IsEmpty ?? false)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
     private void RefreshLibraryButton_Click(object sender, RoutedEventArgs e)
     {
         _appView?.Refresh();
@@ -419,7 +443,7 @@ public partial class MainWindow : Window
                 entry.Icon = LoadPackageIcon(entry.IconPath);
                 _apps.Add(entry);
             }
-            EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateLibraryEmptyStates();
             AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
         }
         catch
