@@ -21,6 +21,26 @@ public partial class DiagnosticsWindow : Window
         Closed += (_, _) => _refreshTimer.Stop();
     }
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshLogs(preserveFollow: true);
+    private void JumpToFirstFailure_Click(object sender, RoutedEventArgs e)
+    {
+        var lines = LogText.Text.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+        var characterIndex = 0;
+        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        {
+            var line = lines[lineIndex];
+            if (line.StartsWith("ERROR  ·", StringComparison.OrdinalIgnoreCase))
+            {
+                LogText.Focus();
+                LogText.Select(characterIndex, line.Length);
+                LogText.ScrollToLine(lineIndex);
+                StatusText.Text = "Jumped to the first detected error in the visible log output.";
+                return;
+            }
+            characterIndex += line.Length + Environment.NewLine.Length;
+        }
+
+        StatusText.Text = "No detected error in the visible logs. Try another session or choose All messages.";
+    }
     private void SessionFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded && !_updatingSessionFilter) RefreshLogs(preserveFollow: true);
