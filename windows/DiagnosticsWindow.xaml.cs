@@ -100,6 +100,7 @@ $tempDir = Join-Path $env:TEMP ('DroidBox-Logs-' + [guid]::NewGuid().ToString('N
 New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 try {
   $failureLines = [System.Collections.Generic.List[string]]::new()
+  $sessionTimeline = [System.Collections.Generic.List[string]]::new()
   $counts = @{}
   foreach ($file in $files) {
     $content = Get-Content -LiteralPath $file.FullName -Raw
@@ -110,7 +111,24 @@ try {
     $content = [regex]::Replace($content, '(?i)(password|passwd|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*[^\s,;]+', '$1=[REDACTED]')
     Set-Content -LiteralPath (Join-Path $tempDir $file.Name) -Value $content -Encoding UTF8
 
-    foreach ($line in ($content -split '\r?\n')) {
+    $sessionLines = @($content -split '\r?\n')
+    $startLine = $sessionLines | Where-Object { $_ -match '(?i)Started PID ' } | Select-Object -First 1
+    $exitLine = $sessionLines | Where-Object { $_ -match '(?i)Runtime exited with code ' } | Select-Object -Last 1
+    $pidText = if ($startLine -match '(?i)Started PID ([^;\s]+)') { $Matches[1] } else { 'unknown' }
+    $processStage = if ($startLine) { 'Started' } else { 'Not confirmed' }
+    $androidStage = if ($content -match '(?i)android boot completed|guest boot completed|system boot completed|sys\.boot_completed=1|android guest ready') { 'Boot signal recorded' } elseif ($content -match '(?i)android initialization failed|android initialisation failed|guest boot failed|failed to start system_server') { 'Initialisation error' } else { 'Not confirmed' }
+    $apkStage = if ($content -match '(?i)activitynotfoundexception|install_failed|unable to find explicit activity|no activity found|apk launch failed|failed to launch package') { 'Launch error' } elseif ($content -match '(?i)apk launch succeeded|successfully launched package|activity started for package') { 'Launch signal · rendering unverified' } else { 'Not confirmed' }
+    $exitState = if ($exitLine -match '(?i)code (-?\d+)') { "Exited with code $($Matches[1])" } elseif ($startLine) { 'No exit event recorded' } else { 'No start event recorded' }
+    $firstFailure = $sessionLines | Where-Object { $_ -match '(?i)\[stderr\]|fatal|exception|failed|error|denied|cannot' -and $_ -notmatch '(?i)warning|warn:' } | Select-Object -First 1
+    if (-not $firstFailure) { $firstFailure = 'No failure-like line detected' }
+    if ($firstFailure.Length -gt 180) { $firstFailure = $firstFailure.Substring(0,177) + '...' }
+    $sessionTimeline.Add("$($file.Name) · PID $pidText · Process: $processStage · $exitState")
+    $sessionTimeline.Add("   Android: $androidStage · APK: $apkStage")
+    $sessionTimeline.Add("   First failure: $firstFailure")
+    if ($startLine -and $androidStage -eq 'Not confirmed') { $sessionTimeline.Add('   Suggested next step: inspect earliest runtime output for Android guest startup errors; process start alone does not prove boot.') }
+    elseif ($androidStage -eq 'Boot signal recorded' -and $apkStage -eq 'Not confirmed') { $sessionTimeline.Add('   Suggested next step: verify APK installation and launchable activity; rendering remains unverified.') }
+
+    foreach ($line in $sessionLines) {
       if ($line -match '(?i)warning|warn:' -or $line -notmatch '(?i)\[stderr\]|fatal|exception|failed|error|denied|cannot') { continue }
       $category = 'Other'
       if ($line -match '(?i)vcruntime|msvcp|dll was not found|0xc0000135') { $category = 'Missing dependency' }
@@ -133,6 +151,10 @@ try {
   $summary.Add("Windows: $([Environment]::OSVersion.VersionString)")
   $summary.Add("Architecture: $env:PROCESSOR_ARCHITECTURE")
   $summary.Add("Log files included: $($files.Count)")
+  $summary.Add('')
+  $summary.Add('SESSION HEALTH TIMELINE')
+  if ($sessionTimeline.Count -eq 0) { $summary.Add('No runtime session events were found.') }
+  else { foreach ($entry in $sessionTimeline) { $summary.Add($entry) } }
   $summary.Add('')
   $summary.Add('GROUPED ERROR COUNTS')
   if ($counts.Count -eq 0) { $summary.Add('No error-like entries detected in the included logs.') }
