@@ -448,6 +448,44 @@ public partial class MainWindow : Window
             InspectStatus.Text = "Android bundle selected. DroidBox will pass it to the bundled runtime.";
     }
 
+    private void CopyPackageNameButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        if (string.IsNullOrWhiteSpace(entry.PackageName))
+        {
+            InspectStatus.Text = "Package ID is not available yet. Wait for app inspection to finish.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(entry.PackageName);
+            InspectStatus.Text = "Package ID copied to clipboard.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not copy the package ID: " + ex.Message;
+        }
+    }
+
+    private void ShowPackageFileButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        if (!File.Exists(entry.ApkPath))
+        {
+            InspectStatus.Text = "The stored package file is missing.";
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\\"{entry.ApkPath}\\"") { UseShellExecute = true });
+            InspectStatus.Text = "Opened the package location in File Explorer.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not open File Explorer: " + ex.Message;
+        }
+    }
+
     private void RemoveAppButton_Click(object sender, RoutedEventArgs e)
     {
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
