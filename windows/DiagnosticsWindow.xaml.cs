@@ -148,11 +148,22 @@ finally {
                 var errors = failureLines.Length;
                 var firstFailure = failureLines.FirstOrDefault();
                 var timestamp = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss");
+                DateTimeOffset? startedAt = null;
+                DateTimeOffset? endedAt = null;
                 if (start is not null)
                 {
                     var close = start.IndexOf("] ", StringComparison.Ordinal);
-                    if (close > 1 && DateTimeOffset.TryParse(start[1..close], out var startedAt))
-                        timestamp = startedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                    if (close > 1 && DateTimeOffset.TryParse(start[1..close], out var parsedStart))
+                    {
+                        startedAt = parsedStart;
+                        timestamp = parsedStart.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                    }
+                }
+                if (exit is not null)
+                {
+                    var close = exit.IndexOf("] ", StringComparison.Ordinal);
+                    if (close > 1 && DateTimeOffset.TryParse(exit[1..close], out var parsedEnd))
+                        endedAt = parsedEnd;
                 }
 
                 var pid = "unknown";
@@ -177,7 +188,10 @@ finally {
                         : "Exit event recorded";
                 }
 
-                var summary = $"{timestamp}  ·  PID {pid}  ·  {state}  ·  {errors} error-like log line(s)";
+                var duration = startedAt.HasValue && endedAt.HasValue && endedAt >= startedAt
+                    ? " · Duration " + (endedAt.Value - startedAt.Value).ToString(@"hh\\:mm\\:ss")
+                    : "";
+                var summary = $"{timestamp}  ·  PID {pid}  ·  {state}{duration}  ·  {errors} error-like log line(s)";
                 if (firstFailure is not null)
                 {
                     var firstMessage = StripPrefix(firstFailure);
