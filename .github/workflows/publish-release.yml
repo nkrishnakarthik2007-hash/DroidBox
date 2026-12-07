@@ -51,6 +51,10 @@ jobs:
           $scriptsDir = Join-Path $root "scripts"
           New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
           Copy-Item "scripts/*" $scriptsDir -Recurse -Force
+          # Python test runs create bytecode caches in the checkout. Never ship them.
+          Get-ChildItem $scriptsDir -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+          Get-ChildItem $scriptsDir -File -Include "*.pyc","*.pyo" -Recurse | Remove-Item -Force
+          if (Get-ChildItem $scriptsDir -Recurse -Force | Where-Object { $_.Name -eq "__pycache__" -or $_.Extension -in @(".pyc", ".pyo") }) { throw "Python bytecode cache found in the packaged APK inspector." }
           if (-not (Test-Path (Join-Path $scriptsDir "apk_inspector.py"))) { throw "APK inspector source missing." }
           $pth = Join-Path $pythonDir "python312._pth"
           if (-not (Test-Path $pth)) { throw "Embedded Python path configuration missing." }
