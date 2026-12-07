@@ -263,7 +263,7 @@ public partial class MainWindow : Window
                 var destination = Path.Combine(LibraryDirectory, safeName);
                 if (File.Exists(destination)) destination = Path.Combine(LibraryDirectory, Path.GetFileNameWithoutExtension(safeName) + "-" + Guid.NewGuid().ToString("N")[..8] + Path.GetExtension(safeName));
                 File.Copy(info.FullName, destination, overwrite: false);
-                existing = new ApkLibraryEntry { Id = Guid.NewGuid().ToString("N"), DisplayName = Path.GetFileNameWithoutExtension(info.Name), ApkPath = destination, OriginalPath = info.FullName, PackageSummary = info.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) ? "Reading app details…" : info.Extension.TrimStart('.').ToUpperInvariant() + " package" };
+                existing = new ApkLibraryEntry { Id = Guid.NewGuid().ToString("N"), DisplayName = Path.GetFileNameWithoutExtension(info.Name), ApkPath = destination, OriginalPath = info.FullName, ImportedAtUtc = DateTime.UtcNow, PackageSummary = info.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) ? "Reading app details…" : info.Extension.TrimStart('.').ToUpperInvariant() + " package" };
                 _apps.Add(existing);
                 SaveAppLibrary();
             }
@@ -323,6 +323,26 @@ public partial class MainWindow : Window
         AppLibraryList.ScrollIntoView(AppLibraryList.SelectedItem ?? (_apps.Count > 0 ? _apps[0] : null));
         InspectStatus.Text = $"Your library contains {_apps.Count} Android package(s).";
     }
+    private void AppSortBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_appView is null || AppSortBox.SelectedIndex < 0) return;
+        _appView.SortDescriptions.Clear();
+        switch (AppSortBox.SelectedIndex)
+        {
+            case 1:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.ImportedAtUtc), ListSortDirection.Descending));
+                break;
+            case 2:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.PackageName), ListSortDirection.Ascending));
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.DisplayName), ListSortDirection.Ascending));
+                break;
+            default:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.DisplayName), ListSortDirection.Ascending));
+                break;
+        }
+        _appView.Refresh();
+    }
+
     private void AppSearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
         var query = AppSearchBox.Text.Trim();
@@ -477,6 +497,7 @@ public partial class MainWindow : Window
         public long? VersionCode { get; set; }
         public string ApkPath { get; set; } = "";
         public string OriginalPath { get; set; } = "";
+        public DateTime ImportedAtUtc { get; set; } = DateTime.MinValue;
         public string? IconPath { get; set; }
         public string Glyph => string.IsNullOrWhiteSpace(DisplayName) ? "A" : DisplayName[..1].ToUpperInvariant();
         [JsonIgnore] public ImageSource? Icon { get; set; }
