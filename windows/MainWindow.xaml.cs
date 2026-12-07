@@ -314,7 +314,7 @@ public partial class MainWindow : Window
         FirstRunRuntimeText.Text = runtimeReady
             ? "DroidBox Runtime is present. This confirms the component is installed, not that every Android app is compatible."
             : "The bundled runtime was not found. Check the build or open Runtime & compatibility.";
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLibraryEmptyStates();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
     }
 
@@ -352,7 +352,7 @@ public partial class MainWindow : Window
         _appView?.Refresh();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
         OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLibraryEmptyStates();
         InspectStatus.Text = "App library refreshed.";
     }
     private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
@@ -428,7 +428,7 @@ public partial class MainWindow : Window
         InspectStatus.Text = "";
         MetadataText.Text = "";
         UpdateRunButton();
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLibraryEmptyStates();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
     }
 
