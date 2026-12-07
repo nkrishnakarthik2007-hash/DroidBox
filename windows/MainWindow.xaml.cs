@@ -363,9 +363,9 @@ public partial class MainWindow : Window
         {
             _appView.Filter = item => item is ApkLibraryEntry app
                 && (string.IsNullOrWhiteSpace(query)
-                    || app.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || app.PackageName.Contains(query, StringComparison.OrdinalIgnoreCase)
-                    || app.PackageSummary.Contains(query, StringComparison.OrdinalIgnoreCase));
+                    || (app.DisplayName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (app.PackageName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (app.PackageSummary?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
             _appView.Refresh();
         }
         UpdateLibraryEmptyStates();
