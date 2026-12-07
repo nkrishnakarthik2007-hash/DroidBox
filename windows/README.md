@@ -55,3 +55,19 @@ dotnet run
 ```
 
 A development run is not a Velopack installation, so update checks are unavailable when running from the source tree.
+
+## Optional NKK Cloud account
+
+The launcher includes a **Cloud account** page for the development backend. Sign-in is optional; it must never block local APK inspection, local runtime launch, or access to existing app data.
+
+The account client uses Supabase email magic-link authentication with PKCE. Before testing it, add this redirect URL under Supabase Dashboard → Authentication → URL Configuration:
+
+```
+http://127.0.0.1:43761/auth/callback/
+```
+
+Configure a trusted SMTP sender for real email delivery. The sign-in link must be opened in a browser on the same Windows PC while the DroidBox sign-in window is waiting. After successful authentication, DroidBox registers this installation through the authenticated cloud Edge Function.
+
+Access and refresh tokens plus a random installation identifier are stored in a DPAPI-protected file at `%LOCALAPPDATA%\\DroidBox\\cloud-session.bin`, scoped to the current Windows user. The app embeds only the Supabase publishable key. No service-role or secret key is included.
+
+The current cloud connection is an early development integration. App-library metadata sync is disabled by default and requires the user to enable/save the preference and press **Sync now**. It sends package name, display name and version metadata only; APK files, local paths, icons and Android app-private data are not uploaded. Automatic background sync on import, subscription/device limits and signed entitlements are not implemented. If cloud authentication or network access is unavailable, the local launcher and runtime remain usable.

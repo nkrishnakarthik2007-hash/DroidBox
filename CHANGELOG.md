@@ -4,6 +4,17 @@ All notable DroidBox changes are documented here. New changes must be added at t
 
 ## [Unreleased]
 
+### Runtime and installer
+- Added a reproducible branding step for the pinned Project Lunaria Windows runtime: the runtime splash and window title use DroidBox/NKK branding while retaining clear Project Lunaria attribution.
+- Added the source-built Windows x64 runtime to the PR installer pipeline and verified its package before integration.
+- Passed the hosted Windows runtime smoke test: EGL initialisation, Android Activity `onResume`, guest UI parsing and non-black frame capture. This is a basic rendering check, not a broad compatibility claim or physical-PC test.
+- Added a Velopack installer lifecycle check. CI successfully performed a silent install, verified the launcher/updater/application payload/version metadata/Lunaria runtime, and silently uninstalled the test installation.
+- Kept PR builds as downloadable CI preview artifacts; the GitHub Release step was skipped for this pull-request run. No stable release was published.
+
+### Cloud and product foundation
+- Added the draft NKK DroidBox cloud/account foundation, optional Windows account integration and opt-in manual metadata-sync prototype. Live sign-in acceptance, signed entitlements, billing and production deployment remain outstanding.
+
+
 ### Changed
 - Replaced the old modal “You're using the latest DroidBox version” update message with a non-blocking dashboard status showing the installed version and latest check result.
 - Kept update-check failures and portable-install guidance in the dashboard instead of interrupting the user with legacy pop-up dialogs.

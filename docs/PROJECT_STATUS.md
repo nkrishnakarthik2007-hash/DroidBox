@@ -1,3 +1,40 @@
+# Current handoff — 2026-12-07
+
+This section supersedes older dated handoff notes below where their branch, PR, build or release status differs.
+
+## Active development
+- Repository: https://github.com/nkrishnakarthik2007-hash/DroidBox
+- Active branch: `feature/nkk-saas-product-foundation-clean`
+- Draft PR #19: https://github.com/nkrishnakarthik2007-hash/DroidBox/pull/19
+- Verified head: `df1a65e06903f33614e83049dcc1f9637e17127c`
+- PR remains open and draft. It is not merged; the default branch and published stable release were not changed by this PR run.
+
+## Latest CI evidence
+Workflow run [47758629010](https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47758629010) completed successfully on the verified head:
+- WPF shell build and tests passed.
+- Source-built Windows x64 Lunaria runtime passed build and package verification after the DroidBox branding patch.
+- Native Windows runtime smoke test passed basic EGL startup/rendering, Activity `onResume`, guest UI parsing and non-black frame capture.
+- Velopack packaging passed.
+- Silent installer installation passed; CI discovered and verified the Velopack launcher, updater, app payload, version metadata and Lunaria runtime.
+- Silent uninstallation passed and the test verified that the application/updater files were removed.
+- Separate Python inspector tests, web console checks and Android smoke-test APK build also passed on this head.
+
+Artifacts from this CI run:
+- Installer preview: https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47758629010/artifacts/16032209657
+- Installer lifecycle report: https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47758629010/artifacts/16033940318
+- Native runtime smoke report: https://github.com/nkrishnakarthik2007-hash/DroidBox/actions/runs/47758629010/artifacts/16033022663
+
+The PR workflow skipped the GitHub Release publishing step. The installer is an unsigned CI preview, not a stable release, and has not yet been installed on the user's physical Windows 11 laptop. A passing smoke test proves only basic startup/rendering; it does not prove broad app compatibility, input, storage, audio, or sandboxing.
+
+## Immediate next work
+1. Keep PR #19 draft and do not merge/publish without explicit instruction.
+2. Test the CI installer on the user's Dell Windows 11 laptop only when the user chooses to do so; verify first launch, app library, runtime launch and update behaviour.
+3. Continue the product UX work with an explicit first-run/setup experience and clear runtime/compatibility status.
+4. Complete live Supabase Auth/device/sync acceptance only after redirect and email-delivery configuration.
+5. Preserve the local-first boundary and Project Lunaria MPL-2.0 notices/attribution.
+
+---
+
 # DroidBox — Engineering Handoff
 
 Review date: 2026-11-29

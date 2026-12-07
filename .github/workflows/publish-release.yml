@@ -51,6 +51,10 @@ jobs:
           $scriptsDir = Join-Path $root "scripts"
           New-Item -ItemType Directory -Force -Path $scriptsDir | Out-Null
           Copy-Item "scripts/*" $scriptsDir -Recurse -Force
+          # Python test runs create bytecode caches in the checkout. Never ship them.
+          Get-ChildItem $scriptsDir -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+          Get-ChildItem $scriptsDir -File -Include "*.pyc","*.pyo" -Recurse | Remove-Item -Force
+          if (Get-ChildItem $scriptsDir -Recurse -Force | Where-Object { $_.Name -eq "__pycache__" -or $_.Extension -in @(".pyc", ".pyo") }) { throw "Python bytecode cache found in the packaged APK inspector." }
           if (-not (Test-Path (Join-Path $scriptsDir "apk_inspector.py"))) { throw "APK inspector source missing." }
           $pth = Join-Path $pythonDir "python312._pth"
           if (-not (Test-Path $pth)) { throw "Embedded Python path configuration missing." }
@@ -63,6 +67,10 @@ jobs:
           $probeCode = "import runpy,sys; sys.path.insert(0, sys.argv.pop(1)); runpy.run_module('scripts.apk_inspector', run_name='__main__')"
           & $pythonExe -c $probeCode $rootFull --help
           if ($LASTEXITCODE -ne 0) { throw "Bundled APK inspector failed its startup check." }
+          # The startup probe can recreate bytecode caches; clean again after executing it.
+          Get-ChildItem $scriptsDir -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+          Get-ChildItem $scriptsDir -File -Include "*.pyc","*.pyo" -Recurse | Remove-Item -Force
+          if (Get-ChildItem $scriptsDir -Recurse -Force | Where-Object { $_.Name -eq "__pycache__" -or $_.Extension -in @(".pyc", ".pyo") }) { throw "Python bytecode cache found after the APK inspector startup check." }
 
 
       - name: Bundle the source-built Lunaria Windows x64 runtime
@@ -284,6 +292,59 @@ jobs:
           vpk pack --packId NKK.DroidBox --packTitle "NKK DroidBox" --packAuthors "NKK" --icon windows/Assets/DroidBox.ico --packVersion $version --packDir artifacts/DroidBox-win-x64 --mainExe DroidBox.Windows.exe --outputDir artifacts/velopack --channel win --shortcuts Desktop,StartMenuRoot
           if (-not (Test-Path "artifacts/velopack/releases.win.json")) { throw "Velopack release feed was not generated." }
           if (-not (Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe")) { throw "Velopack installer was not generated." }
+
+      - name: Install and uninstall packaged DroidBox
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "Velopack Setup.exe was not generated." }
+
+          $installRoot = Join-Path $env:RUNNER_TEMP "DroidBox-Install-Smoke"
+          $setupLog = Join-Path $env:RUNNER_TEMP "DroidBox-Setup-Smoke.log"
+          $uninstallLog = Join-Path $env:RUNNER_TEMP "DroidBox-Uninstall-Smoke.log"
+          $resultFile = Join-Path $env:RUNNER_TEMP "DroidBox-Installer-Smoke-Result.txt"
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList @("--silent", "--installto", $installRoot, "--log", $setupLog) -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "DroidBox Setup.exe returned exit code $($install.ExitCode)." }
+
+          # Velopack's execution-stub filename follows package metadata and can differ
+          # from --mainExe. Discover the installed layout instead of hard-coding its name.
+          $installedFiles = @(Get-ChildItem $installRoot -Recurse -File -ErrorAction SilentlyContinue)
+          $updateExe = $installedFiles | Where-Object { $_.Name -eq "Update.exe" } | Select-Object -First 1
+          $currentExe = $installedFiles | Where-Object { $_.Name -eq "DroidBox.Windows.exe" -and $_.Directory.Name -eq "current" } | Select-Object -First 1
+          $runtimeExe = $installedFiles | Where-Object { $_.Name -eq "lunaria.exe" -and $_.Directory.Name -eq "Lunaria" } | Select-Object -First 1
+          $versionFile = $installedFiles | Where-Object { $_.Name -eq "sq.version" -and $_.Directory.Name -eq "current" } | Select-Object -First 1
+          $rootLaunchers = @($installedFiles | Where-Object { $_.Extension -eq ".exe" -and $_.Name -ne "Update.exe" -and $_.Directory.Name -ne "current" })
+          foreach ($required in @(
+            @{ Name = "Velopack updater"; File = $updateExe },
+            @{ Name = "DroidBox application payload"; File = $currentExe },
+            @{ Name = "Lunaria runtime"; File = $runtimeExe },
+            @{ Name = "Velopack version metadata"; File = $versionFile }
+          )) {
+            if (-not $required.File) { throw "Installed DroidBox file is missing: $($required.Name). Files found: $($installedFiles.FullName -join '; ')" }
+          }
+          if ($rootLaunchers.Count -eq 0) { throw "Velopack execution stub was not found. Files found: $($installedFiles.FullName -join '; ')" }
+          $updatePath = $updateExe.FullName
+          "PASS: silent installer created the Velopack launcher ($($rootLaunchers[0].Name)), updater, app payload, version metadata and Lunaria runtime." | Set-Content $resultFile
+
+          $uninstall = Start-Process -FilePath $updatePath -ArgumentList @("uninstall", "--silent", "--log", $uninstallLog) -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "DroidBox Update.exe uninstall returned exit code $($uninstall.ExitCode)." }
+          if ((Test-Path $currentExe) -or (Test-Path $updateExe)) { throw "DroidBox files remain after the uninstall command." }
+          "PASS: Velopack Update.exe silently uninstalled the test installation." | Add-Content $resultFile
+
+      - name: Upload installer lifecycle test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DroidBox-Installer-Lifecycle-Smoke-Test
+          path: |
+            ${{ runner.temp }}/DroidBox-Setup-Smoke.log
+            ${{ runner.temp }}/DroidBox-Uninstall-Smoke.log
+            ${{ runner.temp }}/DroidBox-Installer-Smoke-Result.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload installer preview artifact
         uses: actions/upload-artifact@v4

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <title>DroidBox Cloud — Account Console</title>
+  <style>
+    :root{color-scheme:light;--ink:#172033;--muted:#748097;--line:#e8ecf2;--canvas:#f5f7fb;--panel:#fff;--nav:#101828;--nav2:#192438;--blue:#4263eb;--blue2:#edf1ff;--green:#16845b;--amber:#a56a12;--shadow:0 12px 34px rgba(24,39,75,.06)}
+    *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input{font:inherit}button{cursor:pointer}.shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+    .sidebar{background:var(--nav);color:#d7deeb;padding:24px 16px;display:flex;flex-direction:column;gap:28px}
+    .brand{display:flex;align-items:center;gap:12px;padding:2px 10px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#7893ff,#3f5de0);display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;box-shadow:0 8px 20px #2948bd55}.brand-name{font-size:16px;font-weight:750;letter-spacing:-.3px;color:#fff}.brand-sub{font-size:11px;color:#8290a8;letter-spacing:.12em;text-transform:uppercase}
+    .nav-label{padding:0 12px;color:#77869f;font-size:10px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;margin-bottom:8px}.nav{display:grid;gap:5px}.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:9px;color:#aeb9cc;text-decoration:none;font-weight:550}.nav a.active,.nav a:hover{background:var(--nav2);color:#fff}.nav .ico{width:18px;text-align:center;font-size:15px}.side-bottom{margin-top:auto;border-top:1px solid #293449;padding:18px 10px 0;color:#8491a7;font-size:12px}.side-bottom strong{display:block;color:#d5dceb;font-size:12px;margin-bottom:4px}
+    main{min-width:0}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px}.crumb{color:var(--muted);font-size:13px}.crumb strong{color:var(--ink);font-weight:650}.top-actions{display:flex;align-items:center;gap:12px}.status-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:99px;background:#f1f4f8;color:#66738a;font-size:11px;font-weight:700}.status-dot{width:7px;height:7px;border-radius:50%;background:#8a96a8}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e9edff;color:#4059d5;font-weight:750}
+    .content{max-width:1440px;margin:auto;padding:34px 38px 52px}.preview{display:none;background:#fff7e7;border:1px solid #f4dfb4;color:#835712;padding:10px 14px;border-radius:10px;margin-bottom:22px;font-size:12px}.preview.show{display:block}.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:26px}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin-bottom:8px}.page-head h1{font-size:28px;line-height:1.2;letter-spacing:-.8px;margin:0 0 7px;font-weight:760}.page-head p{margin:0;color:var(--muted);font-size:13px}.btn{border:1px solid var(--line);background:#fff;color:#33415b;padding:9px 13px;border-radius:9px;font-weight:650;font-size:12px}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 5px 12px #4263eb2b}.btn:disabled{opacity:.55;cursor:not-allowed}.grid{display:grid;gap:18px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:20px}.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.stat{padding:18px 19px}.stat-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:600}.stat-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:#f1f3ff;color:var(--blue);font-size:15px}.stat-value{font-size:27px;font-weight:760;letter-spacing:-.8px;margin:13px 0 3px}.stat-foot{font-size:11px;color:#8994a7}
+    .main-grid{grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);align-items:start}.panel{padding:20px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}.panel-head h2{font-size:14px;margin:0;font-weight:750;letter-spacing:-.2px}.panel-head p{font-size:11px;color:var(--muted);margin:4px 0 0}.text-link{border:0;background:transparent;color:var(--blue);font-size:11px;font-weight:700;padding:4px}.device-list{display:grid;gap:0}.device{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #eff1f5}.device:first-child{border-top:0;padding-top:0}.device-icon{height:38px;width:38px;border-radius:11px;background:#f0f3f9;color:#50617c;display:grid;place-items:center;font-size:16px}.device-name{font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.device-meta{font-size:10px;color:var(--muted);margin-top:3px}.device-state{font-size:10px;font-weight:700;color:var(--green);background:#eaf7f1;padding:5px 8px;border-radius:99px}
+    .empty{padding:25px 14px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed #dce2eb;border-radius:11px}.empty strong{display:block;color:#43516b;font-size:12px;margin-bottom:4px}
+    .right-stack{display:grid;gap:18px}.plan-card{background:linear-gradient(140deg,#1c2b4c,#273d72);color:#fff;border-radius:14px;padding:20px;box-shadow:0 12px 30px #172b5b22}.plan-top{display:flex;justify-content:space-between;align-items:center;color:#c1cbe2;font-size:11px}.plan-name{font-size:22px;font-weight:760;letter-spacing:-.5px;margin:16px 0 4px}.plan-copy{font-size:11px;color:#c1cbe2;max-width:260px}.plan-divider{height:1px;background:#ffffff25;margin:18px 0}.plan-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c1cbe2}.plan-foot strong{color:#fff}.feature{padding:16px 0;border-top:1px solid #eff1f5;display:flex;align-items:flex-start;gap:10px}.feature:first-of-type{border-top:0;padding-top:0}.feature-mark{width:27px;height:27px;border-radius:8px;background:#f1f3ff;color:var(--blue);display:grid;place-items:center;flex:none}.feature strong{display:block;font-size:11px;margin-bottom:3px}.feature span{font-size:10px;color:var(--muted)}
+    .lower-grid{grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);margin-top:18px}.app-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #eff1f5}.app-row:first-child{border-top:0;padding-top:0}.app-logo{width:32px;height:32px;border-radius:9px;background:#f2f4f8;display:grid;place-items:center;color:#5b6880;font-weight:800}.app-name{font-size:11px;font-weight:700}.app-id{font-size:10px;color:var(--muted)}.app-version{margin-left:auto;font-size:10px;color:#7d899c}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #eff1f5}.toggle-row:first-of-type{border-top:0}.toggle-copy strong{display:block;font-size:11px}.toggle-copy span{display:block;color:var(--muted);font-size:10px;margin-top:3px}.switch{width:38px;height:22px;border:0;border-radius:99px;background:#cbd2df;padding:3px;flex:none}.switch:after{content:"";display:block;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .15s}.switch[aria-checked=true]{background:var(--blue)}.switch[aria-checked=true]:after{transform:translateX(16px)}
+    .auth-wrap{display:none;min-height:calc(100vh - 76px);place-items:center;padding:36px}.auth-wrap.show{display:grid}.auth-card{width:min(430px,100%);background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:var(--shadow)}.auth-card h2{margin:0 0 8px;font-size:22px;letter-spacing:-.5px}.auth-card p{margin:0 0 22px;color:var(--muted);font-size:12px}.field{display:grid;gap:7px;margin-bottom:15px}.field label{font-size:11px;font-weight:700}.field input{height:42px;border:1px solid #dce2ec;border-radius:9px;padding:0 12px;outline:none}.field input:focus{border-color:#7f95f5;box-shadow:0 0 0 3px #4263eb18}.auth-message{font-size:11px;color:var(--muted);margin-top:13px;min-height:18px}
+    footer{padding:28px 0 0;color:#9aa4b4;font-size:10px;text-align:center}
+    @media(max-width:1050px){.shell{grid-template-columns:210px minmax(0,1fr)}.content{padding:28px 24px}.topbar{padding:0 24px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.main-grid,.lower-grid{grid-template-columns:1fr}}
+    @media(max-width:680px){.shell{display:block}.sidebar{padding:14px 16px;gap:12px}.brand{padding:0}.nav-label,.side-bottom{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px 10px}.topbar{height:60px;padding:0 16px}.content{padding:22px 15px 35px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:24px}.stats{gap:10px}.stat{padding:14px}.stat-value{font-size:23px}.stat-foot{font-size:10px}.panel{padding:16px}.auth-wrap{min-height:calc(100vh - 130px);padding:20px}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">DroidBox</div><div class="brand-sub">Cloud Console</div></div></div>
+      <div>
+        <div class="nav-label">Workspace</div>
+        <nav class="nav" aria-label="Main navigation">
+          <a class="active" href="#overview"><span class="ico">▦</span>Overview</a>
+          <a href="#devices"><span class="ico">▣</span>Devices</a>
+          <a href="#library"><span class="ico">▤</span>App library</a>
+          <a href="#settings"><span class="ico">⚙</span>Sync settings</a>
+        </nav>
+      </div>
+      <div class="side-bottom"><strong>Local-first by design</strong>Your Android apps keep running on your PC. Cloud services add account features, not runtime dependency.</div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div class="crumb">NKK Cloud <span aria-hidden="true">/</span> <strong>Overview</strong></div>
+        <div class="top-actions">
+          <span class="status-pill"><span class="status-dot"></span><span id="connection-label">Preview mode</span></span>
+          <div class="avatar" id="avatar">D</div>
+          <button class="btn" id="auth-action" type="button">Connect account</button>
+        </div>
+      </header>
+      <section class="content" id="dashboard">
+        <div class="preview show" id="preview-banner"><strong>Interactive design preview.</strong> Sample devices and apps are shown. Add your Supabase settings to enable real sign-in and account data.</div>
+        <div class="page-head" id="overview">
+          <div><div class="eyebrow">Your workspace</div><h1>Good to see you.</h1><p>Manage your DroidBox devices and optional cloud sync from one place.</p></div>
+          <button class="btn primary" id="desktop-cta" type="button" disabled>Desktop app · Coming soon</button>
+        </div>
+        <div class="grid stats">
+          <article class="stat"><div class="stat-top"><span>Registered devices</span><span class="stat-icon">▣</span></div><div class="stat-value" id="device-count">2</div><div class="stat-foot">Windows installations on your account</div></article>
+          <article class="stat"><div class="stat-top"><span>Synced app records</span><span class="stat-icon">▤</span></div><div class="stat-value" id="app-count">3</div><div class="stat-foot">Metadata only · no APK uploads</div></article>
+          <article class="stat"><div class="stat-top"><span>Cloud sync</span><span class="stat-icon">⟳</span></div><div class="stat-value" id="sync-state" style="font-size:20px">Off</div><div class="stat-foot">You control what leaves your PC</div></article>
+          <article class="stat"><div class="stat-top"><span>Account plan</span><span class="stat-icon">◇</span></div><div class="stat-value" style="font-size:20px">Free</div><div class="stat-foot">Development preview · no billing</div></article>
+        </div>
+        <div class="grid main-grid">
+          <section class="panel" id="devices">
+            <div class="panel-head"><div><h2>Your devices</h2><p>Windows PCs connected to your DroidBox account</p></div><button class="text-link" type="button" data-scroll="devices">View all</button></div>
+            <div class="device-list" id="device-list"></div>
+          </section>
+          <div class="right-stack">
+            <section class="plan-card">
+              <div class="plan-top"><span>YOUR PLAN</span><span>● &nbsp;Development</span></div>
+              <div class="plan-name">DroidBox Free</div>
+              <div class="plan-copy">A local Android experience with optional cloud account features.</div>
+              <div class="plan-divider"></div>
+              <div class="plan-foot"><span>Subscription billing</span><strong>Not enabled</strong></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2>Cloud features</h2><p>Built around your control</p></div></div>
+              <div class="feature"><div class="feature-mark">⌁</div><div><strong>Device management</strong><span>See and remove installations linked to your account.</span></div></div>
+              <div class="feature"><div class="feature-mark">⟳</div><div><strong>Optional sync</strong><span>Sync selected app metadata and preferences only.</span></div></div>
+              <div class="feature"><div class="feature-mark">⌑</div><div><strong>Account security</strong><span>Manage your sign-in and registered devices.</span></div></div>
+            </section>
+          </div>
+        </div>
+        <div class="grid lower-grid">
+          <section class="panel" id="library">
+            <div class="panel-head"><div><h2>App library</h2><p>Optional metadata sync · APK files stay on your PC</p></div><button class="text-link" type="button" data-scroll="settings">Sync settings</button></div>
+            <div id="app-list"></div>
+          </section>
+          <section class="panel" id="settings">
+            <div class="panel-head"><div><h2>Privacy & sync</h2><p>Nothing syncs without your choice</p></div></div>
+            <div class="toggle-row"><div class="toggle-copy"><strong>App library metadata</strong><span>Sync package names and version details only</span></div><button class="switch" id="sync-toggle" type="button" role="switch" aria-checked="false" aria-label="Enable app metadata sync"></button></div>
+            <div class="toggle-row"><div class="toggle-copy"><strong>Android app data</strong><span>Never uploaded by DroidBox Cloud</span></div><span class="status-pill">Always local</span></div>
+            <div class="toggle-row"><div class="toggle-copy"><strong>APK files</strong><span>Never uploaded by DroidBox Cloud</span></div><span class="status-pill">Always local</span></div>
+          </section>
+        </div>
+        <footer>NKK DroidBox Cloud · Local-first Android on Windows · Preview build</footer>
+      </section>
+      <section class="auth-wrap" id="auth-screen">
+        <div class="auth-card">
+          <div class="eyebrow">NKK account</div>
+          <h2>Sign in to DroidBox</h2>
+          <p>We'll email you a secure sign-in link. Your Android apps will continue running locally.</p>
+          <form id="auth-form">
+            <div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+            <button class="btn primary" type="submit" style="width:100%">Send sign-in link</button>
+          </form>
+          <div class="auth-message" id="auth-message" role="status"></div>
+          <button class="text-link" id="back-dashboard" type="button">Back to preview</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="./config.js" onerror="window.DROIDBOX_CONFIG_MISSING=true"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

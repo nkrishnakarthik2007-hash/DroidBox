@@ -17,6 +17,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json.Serialization;
 using System.Windows.Threading;
+using DroidBox.Windows.Cloud;
 using Velopack;
 using Velopack.Sources;
 namespace DroidBox.Windows;
@@ -26,8 +27,14 @@ public partial class MainWindow : Window
     private string? _selectedApkPath;
     private string? _runtimePath;
     private Process? _activeRuntimeProcess;
+    private DateTime? _runtimeStartedAtUtc;
+    private readonly DispatcherTimer _runtimeMonitorTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private string? _runtimeHealthTitle;
+    private string? _runtimeHealthDetail;
+    private Color? _runtimeHealthColor;
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
+    private Action? _applyPendingUpdate;
     private bool _isFullscreen;
     private WindowState _windowedState = WindowState.Maximized;
     private Rect _windowedBounds;
@@ -60,9 +67,9 @@ public partial class MainWindow : Window
         using (var dc = visual.RenderOpen())
         {
             dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(91, 72, 207)), new Pen(new SolidColorBrush(Color.FromRgb(174, 153, 255)), 2), new Rect(2, 2, 60, 60), 17, 17);
-            var text = new FormattedText("N", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            var text = new FormattedText("NKK", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI Black"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal),
-                39, Brushes.White, 1.0);
+                18, Brushes.White, 1.0);
             dc.DrawText(text, new Point((64 - text.Width) / 2, (64 - text.Height) / 2 - 1));
             dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(102, 244, 214)), null, new Point(51, 13), 4, 4);
         }
@@ -89,6 +96,47 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.F11) { ToggleFullscreen(); e.Handled = true; return; }
         if (e.Key == Key.Escape && _isFullscreen) { ToggleFullscreen(); e.Handled = true; return; }
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control && e.Key == Key.F)
+        {
+            AppSearchBox.Focus();
+            AppSearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && AppLibraryList.IsKeyboardFocusWithin)
+        {
+            AppSearchBox.Focus();
+            AppSearchBox.CaretIndex = AppSearchBox.Text.Length;
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && AppSearchBox.IsKeyboardFocusWithin && !string.IsNullOrWhiteSpace(AppSearchBox.Text))
+        {
+            AppSearchBox.Clear();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Down && AppSearchBox.IsKeyboardFocusWithin && _appView is not null && !_appView.IsEmpty)
+        {
+            var target = AppLibraryList.SelectedItem as ApkLibraryEntry;
+            if (target is null || !_appView.Contains(target))
+                target = _appView.Cast<ApkLibraryEntry>().FirstOrDefault();
+            if (target is not null)
+            {
+                AppLibraryList.SelectedItem = target;
+                AppLibraryList.ScrollIntoView(target);
+                AppLibraryList.Focus();
+                e.Handled = true;
+                return;
+            }
+        }
+        if (e.Key == Key.Enter && AppLibraryList.IsKeyboardFocusWithin
+            && AppLibraryList.SelectedItem is ApkLibraryEntry && RunAppButton.IsEnabled)
+        {
+            RunAppButton_Click(AppLibraryList, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
         if (_isFullscreen && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.M)
         {
             FullscreenControls.Visibility = FullscreenControls.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
@@ -149,6 +197,8 @@ public partial class MainWindow : Window
     {
         AppLog.Info("MainWindow constructor started.");
         InitializeComponent();
+        _runtimeMonitorTimer.Tick += (_, _) => RefreshRuntimeSessionDuration();
+        Closed += (_, _) => _runtimeMonitorTimer.Stop();
         AppLog.Info("MainWindow XAML initialized.");
         Icon = CreateAppIcon();
         Loaded += (_, _) => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)));
@@ -166,6 +216,14 @@ public partial class MainWindow : Window
 
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
         => await CheckForUpdatesAsync();
+
+    private void ApplyUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_applyPendingUpdate is null) return;
+        UpdateStatusText.Text = "Applying update and restarting DroidBox…";
+        ApplyUpdateButton.IsEnabled = false;
+        _applyPendingUpdate();
+    }
 
     private async Task CheckForUpdatesAsync()
     {
@@ -192,23 +250,16 @@ public partial class MainWindow : Window
             }
 
             var version = update.TargetFullRelease.Version.ToString();
-            // Download in the background automatically; only ask before restarting the user's app.
+            // Download in the background, then offer a non-blocking restart action in the dashboard.
+            ApplyUpdateButton.Visibility = Visibility.Collapsed;
             UpdateStatusText.Text = $"DroidBox {version} found. Downloading update… 0%";
             await _updateManager.DownloadUpdatesAsync(update, percent =>
                 Dispatcher.Invoke(() => UpdateStatusText.Text = $"Downloading update… {percent}%"));
 
-            var answer = MessageBox.Show(
-                $"DroidBox {version} has been downloaded. Restart now to finish updating? Your APKs, settings and logs are stored separately from application files.",
-                "DroidBox update ready", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (answer == MessageBoxResult.Yes)
-            {
-                UpdateStatusText.Text = "Applying update and restarting DroidBox…";
-                _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
-            }
-            else
-            {
-                UpdateStatusText.Text = $"Update {version} is ready. Restart DroidBox when convenient to apply it.";
-            }
+            _applyPendingUpdate = () => _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            ApplyUpdateButton.IsEnabled = true;
+            ApplyUpdateButton.Visibility = Visibility.Visible;
+            UpdateStatusText.Text = $"DroidBox {version} is ready. Your apps and settings will stay on this PC.";
         }
         catch (Exception ex)
         {
@@ -260,7 +311,7 @@ public partial class MainWindow : Window
                 var destination = Path.Combine(LibraryDirectory, safeName);
                 if (File.Exists(destination)) destination = Path.Combine(LibraryDirectory, Path.GetFileNameWithoutExtension(safeName) + "-" + Guid.NewGuid().ToString("N")[..8] + Path.GetExtension(safeName));
                 File.Copy(info.FullName, destination, overwrite: false);
-                existing = new ApkLibraryEntry { Id = Guid.NewGuid().ToString("N"), DisplayName = Path.GetFileNameWithoutExtension(info.Name), ApkPath = destination, OriginalPath = info.FullName, PackageSummary = info.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) ? "Reading app details…" : info.Extension.TrimStart('.').ToUpperInvariant() + " package" };
+                existing = new ApkLibraryEntry { Id = Guid.NewGuid().ToString("N"), DisplayName = Path.GetFileNameWithoutExtension(info.Name), ApkPath = destination, OriginalPath = info.FullName, ImportedAtUtc = DateTime.UtcNow, PackageSummary = info.Extension.Equals(".apk", StringComparison.OrdinalIgnoreCase) ? "Reading app details…" : info.Extension.TrimStart('.').ToUpperInvariant() + " package" };
                 _apps.Add(existing);
                 SaveAppLibrary();
             }
@@ -284,7 +335,7 @@ public partial class MainWindow : Window
                 ? "Reading app details. The APK is not executed during inspection."
                 : "Package added. Runtime support depends on the Android app and its required features.";
             MetadataText.Text = "";
-            EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateLibraryEmptyStates();
             AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
 
         }
@@ -306,10 +357,72 @@ public partial class MainWindow : Window
         OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
         OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
         var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
-        OverviewRuntime.Text = runtimeReady ? "Available" : "Not detected";
-        SidebarRuntimeStatus.Text = runtimeReady ? "Runtime detected" : "Runtime not ready";
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var runtimeRunning = _activeRuntimeProcess is { HasExited: false };
+        StopRuntimeButton.IsEnabled = runtimeRunning;
+        if (runtimeRunning)
+            SetRuntimeHealth("Runtime process running", "Process is active · Android environment and app rendering are not yet confirmed.", Color.FromRgb(102, 220, 180));
+        else if (_runtimeHealthTitle is not null && _runtimeHealthDetail is not null && _runtimeHealthColor.HasValue)
+            SetRuntimeHealth(_runtimeHealthTitle, _runtimeHealthDetail, _runtimeHealthColor.Value);
+        else if (runtimeReady)
+            SetRuntimeHealth("Runtime component found", "Executable file found · run diagnostics to test the runtime command.", Color.FromRgb(240, 198, 111));
+        else
+            SetRuntimeHealth("Runtime not ready", "Runtime executable missing · choose a runtime or repair this installation.", Color.FromRgb(224, 112, 112));
+        FirstRunRuntimeText.Text = runtimeReady
+            ? "DroidBox Runtime component is present. This does not confirm Android initialisation or app compatibility."
+            : "The bundled runtime was not found. Check the build or open Runtime & compatibility.";
+        UpdateLibraryEmptyStates();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
+    }
+
+    private void RefreshRuntimeSessionDuration()
+    {
+        if (_activeRuntimeProcess is not { HasExited: false } || !_runtimeStartedAtUtc.HasValue)
+        {
+            _runtimeMonitorTimer.Stop();
+            return;
+        }
+
+        var elapsed = DateTime.UtcNow - _runtimeStartedAtUtc.Value;
+        var duration = elapsed.TotalHours >= 1
+            ? $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
+            : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+        SetRuntimeHealth("Runtime process running",
+            $"Process ID {_activeRuntimeProcess.Id} · active for {duration}. Android initialisation and app rendering are not yet confirmed.",
+            Color.FromRgb(102, 220, 180));
+    }
+
+    private void SetRuntimeHealth(string title, string detail, Color dotColor)
+    {
+        _runtimeHealthTitle = title;
+        _runtimeHealthDetail = detail;
+        _runtimeHealthColor = dotColor;
+        SidebarRuntimeStatus.Text = title;
+        RuntimeHealthDetail.Text = detail;
+        SidebarRuntimeDot.Fill = new SolidColorBrush(dotColor);
+        OverviewRuntime.Text = title switch
+        {
+            "Runtime process running" or "Runtime process started" => "Running",
+            "Runtime stopping" => "Stopping…",
+            "Runtime diagnostics running" => "Testing…",
+            "Runtime diagnostic passed" => "Diagnostic passed",
+            "Runtime diagnostic timed out" => "Timed out",
+            "Runtime diagnostic failed" or "Runtime launch failed" or "Runtime process failed" => "Failed",
+            "Runtime process exited" => "Stopped",
+            "Runtime component found" => "Component found",
+            _ => "Not detected"
+        };
+        OverviewRuntimeDetail.Text = title switch
+        {
+            "Runtime process running" or "Runtime process started" => "Process active · Android boot not confirmed",
+            "Runtime stopping" => "Waiting for the process to exit",
+            "Runtime diagnostics running" => "Testing the runtime command",
+            "Runtime diagnostic passed" => "Command responded · Android boot not confirmed",
+            "Runtime diagnostic timed out" => "Open Diagnostics to inspect the timeout",
+            "Runtime diagnostic failed" or "Runtime launch failed" or "Runtime process failed" => "Open Diagnostics for troubleshooting",
+            "Runtime process exited" => "Process stopped · APK rendering unverified",
+            "Runtime component found" => "Executable detected · diagnostics not run",
+            _ => "Check runtime settings and diagnostics"
+        };
     }
 
     private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
@@ -317,18 +430,113 @@ public partial class MainWindow : Window
         AppLibraryList.ScrollIntoView(AppLibraryList.SelectedItem ?? (_apps.Count > 0 ? _apps[0] : null));
         InspectStatus.Text = $"Your library contains {_apps.Count} Android package(s).";
     }
+    private void AppSortBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_appView is null || AppSortBox.SelectedIndex < 0) return;
+        _appView.SortDescriptions.Clear();
+        switch (AppSortBox.SelectedIndex)
+        {
+            case 1:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.ImportedAtUtc), ListSortDirection.Descending));
+                break;
+            case 2:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.PackageName), ListSortDirection.Ascending));
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.DisplayName), ListSortDirection.Ascending));
+                break;
+            default:
+                _appView.SortDescriptions.Add(new SortDescription(nameof(ApkLibraryEntry.DisplayName), ListSortDirection.Ascending));
+                break;
+        }
+        _appView.Refresh();
+    }
+
+    private void AppSearchBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        var query = AppSearchBox.Text.Trim();
+        if (_appView is not null)
+        {
+            _appView.Filter = item => item is ApkLibraryEntry app
+                && (string.IsNullOrWhiteSpace(query)
+                    || (app.DisplayName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (app.PackageName?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (app.PackageSummary?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
+            _appView.Refresh();
+            if (AppLibraryList.SelectedItem is ApkLibraryEntry selected && !_appView.Contains(selected))
+                AppLibraryList.SelectedItem = null;
+        }
+        UpdateLibraryEmptyStates();
+    }
+
+    private void UpdateLibraryEmptyStates()
+    {
+        var hasNoApps = _apps.Count == 0;
+        var query = AppSearchBox.Text.Trim();
+        var visibleCount = _appView?.Cast<object>().Count() ?? _apps.Count;
+        AppCountText.Text = string.IsNullOrWhiteSpace(query)
+            ? $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}"
+            : $"  ·  {visibleCount} of {_apps.Count} apps";
+
+        EmptyState.Visibility = hasNoApps ? Visibility.Visible : Visibility.Collapsed;
+        var noSearchResults = !hasNoApps && (_appView?.IsEmpty ?? false);
+        SearchEmptyState.Text = string.IsNullOrWhiteSpace(query)
+            ? "No apps match your search."
+            : $"No apps match “{query}”. Try another app name or package ID.";
+        SearchEmptyState.Visibility = noSearchResults ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RefreshLibraryButton_Click(object sender, RoutedEventArgs e)
     {
         _appView?.Refresh();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
         OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        InspectStatus.Text = "App library refreshed.";
+        UpdateLibraryEmptyStates();
+        InspectStatus.Text = "App library refreshed. Missing package files remain listed so their saved entries are not lost.";
     }
     private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
     {
-        var about = new AboutWindow(_runtimePath) { Owner = this };
-        about.ShowDialog();
+        var dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox");
+        var settings = new SettingsWindow(
+            _runtimePath,
+            dataFolder,
+            ApplyRuntimeSelection,
+            () =>
+            {
+                var diagnostics = new DiagnosticsWindow { Owner = this };
+                diagnostics.ShowDialog();
+            },
+            () => _ = CheckForUpdatesAsync())
+        { Owner = this };
+        settings.ShowDialog();
+    }
+
+    private void ApplyRuntimeSelection(string? runtimePath)
+    {
+        _runtimePath = runtimePath;
+        _runtimeHealthTitle = null;
+        _runtimeHealthDetail = null;
+        _runtimeHealthColor = null;
+        RuntimeDiagnosticsText.Clear();
+        RuntimeDiagnosticsText.Visibility = Visibility.Collapsed;
+        RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
+            ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
+            : "NKK DroidBox Runtime will be auto-detected from this installation.";
+        SaveRuntimeSettings();
+        UpdateRunButton();
+        RefreshOverviewCards();
+    }
+
+    private void CloudAccountButton_Click(object sender, RoutedEventArgs e)
+    {
+        var metadata = _apps
+            .Where(app => !string.IsNullOrWhiteSpace(app.PackageName))
+            .Select(app => new CloudAppMetadata(
+                app.PackageName,
+                app.DisplayName,
+                app.VersionName,
+                app.VersionCode))
+            .ToList();
+        var account = new CloudAccountWindow(metadata) { Owner = this };
+        account.ShowDialog();
     }
 
     private void DockHomeButton_Click(object sender, RoutedEventArgs e)
@@ -352,7 +560,10 @@ public partial class MainWindow : Window
     {
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry)
         {
+            _inspection?.Cancel();
+            _selectedApkPath = null;
             SelectedAppDetailsPanel.Visibility = Visibility.Collapsed;
+            UpdateRunButton();
             return;
         }
         SelectedAppDetailsPanel.Visibility = Visibility.Visible;
@@ -362,7 +573,12 @@ public partial class MainWindow : Window
         _inspection = new CancellationTokenSource();
         _selectedApkPath = entry.ApkPath;
         UpdateRunButton();
-        FileInfoText.Text = File.Exists(entry.ApkPath) ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · Stored in DroidBox library" : "APK file is missing. Remove and add it again.";
+        var importedOn = entry.ImportedAtUtc == DateTime.MinValue
+            ? "Import date unavailable"
+            : $"Added {entry.ImportedAtUtc.ToLocalTime():dd MMM yyyy}";
+        FileInfoText.Text = File.Exists(entry.ApkPath)
+            ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · {Path.GetExtension(entry.ApkPath).TrimStart('.').ToUpperInvariant()} · {importedOn}"
+            : "Package file is missing. Remove and add it again.";
         InspectStatus.Text = "Reading app details…";
         MetadataText.Text = "";
         if (File.Exists(entry.ApkPath) && Path.GetExtension(entry.ApkPath).Equals(".apk", StringComparison.OrdinalIgnoreCase))
@@ -371,20 +587,94 @@ public partial class MainWindow : Window
             InspectStatus.Text = "Android bundle selected. DroidBox will pass it to the bundled runtime.";
     }
 
+    private void CopyPackageNameButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        if (string.IsNullOrWhiteSpace(entry.PackageName))
+        {
+            InspectStatus.Text = "Package ID is not available yet. Wait for app inspection to finish.";
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(entry.PackageName);
+            InspectStatus.Text = "Package ID copied to clipboard.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not copy the package ID: " + ex.Message;
+        }
+    }
+
+    private void CopyAppDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        var details = string.Join(Environment.NewLine, new[]
+        {
+            "DroidBox app details",
+            $"Name: {entry.DisplayName}",
+            $"Package ID: {(string.IsNullOrWhiteSpace(entry.PackageName) ? "Not available" : entry.PackageName)}",
+            $"Version: {entry.VersionName ?? "Not available"}",
+            $"Version code: {entry.VersionCode?.ToString(CultureInfo.InvariantCulture) ?? "Not available"}",
+            $"File: {entry.ApkPath}",
+            $"Details: {(string.IsNullOrWhiteSpace(MetadataText.Text) ? "Not inspected yet" : MetadataText.Text)}"
+        });
+        try
+        {
+            Clipboard.SetText(details);
+            InspectStatus.Text = "App details copied to clipboard.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not copy app details: " + ex.Message;
+        }
+    }
+
+    private void ShowPackageFileButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        if (!File.Exists(entry.ApkPath))
+        {
+            InspectStatus.Text = "The stored package file is missing.";
+            return;
+        }
+        try
+        {
+            var explorer = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            explorer.ArgumentList.Add("/select," + entry.ApkPath);
+            Process.Start(explorer);
+            InspectStatus.Text = "Opened the package location in File Explorer.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not open File Explorer: " + ex.Message;
+        }
+    }
+
     private void RemoveAppButton_Click(object sender, RoutedEventArgs e)
     {
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
         var answer = MessageBox.Show($"Remove {entry.DisplayName} from the DroidBox library? The original APK file on your PC will not be deleted.", "Remove app", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
+        _inspection?.Cancel();
         _apps.Remove(entry);
-        if (string.Equals(_selectedApkPath, entry.ApkPath, StringComparison.OrdinalIgnoreCase)) _selectedApkPath = null;
-        try { if (File.Exists(entry.ApkPath)) File.Delete(entry.ApkPath); } catch { }
+        if (string.Equals(_selectedApkPath, entry.ApkPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _selectedApkPath = null;
+            SelectedAppDetailsPanel.Visibility = Visibility.Collapsed;
+        }
+        // Removing an entry only updates the DroidBox index. The user's APK file is never deleted.
         SaveAppLibrary();
+        _appView?.Refresh();
+        AppLibraryList.SelectedItem = null;
         FileInfoText.Text = "Select an app from your library, or add another APK.";
-        InspectStatus.Text = "";
+        InspectStatus.Text = "App removed from the library. The original package file is still on your PC.";
+        UpdateRunButton();
+        UpdateLibraryEmptyStates();
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
         MetadataText.Text = "";
         UpdateRunButton();
-        EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLibraryEmptyStates();
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
     }
 
@@ -394,12 +684,14 @@ public partial class MainWindow : Window
         {
             if (!File.Exists(LibraryIndexPath)) return;
             var saved = JsonSerializer.Deserialize<List<ApkLibraryEntry>>(File.ReadAllText(LibraryIndexPath)) ?? new();
-            foreach (var entry in saved.Where(a => !string.IsNullOrWhiteSpace(a.ApkPath) && File.Exists(a.ApkPath) && IsSupportedPackage(a.ApkPath)))
+            foreach (var entry in saved.Where(a => !string.IsNullOrWhiteSpace(a.ApkPath) && IsSupportedPackage(a.ApkPath)))
             {
-                entry.Icon = LoadPackageIcon(entry.IconPath);
+                // Keep missing-file entries in the index so a moved or temporarily
+                // disconnected package does not silently disappear on the next save.
+                entry.Icon = File.Exists(entry.ApkPath) ? LoadPackageIcon(entry.IconPath) : null;
                 _apps.Add(entry);
             }
-            EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateLibraryEmptyStates();
             AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
         }
         catch
@@ -428,10 +720,29 @@ public partial class MainWindow : Window
         public string Id { get; set; } = "";
         public string DisplayName { get; set; } = "";
         public string PackageSummary { get; set; } = "";
+        public string PackageName { get; set; } = "";
+        public string? VersionName { get; set; }
+        public long? VersionCode { get; set; }
         public string ApkPath { get; set; } = "";
         public string OriginalPath { get; set; } = "";
+        public DateTime ImportedAtUtc { get; set; } = DateTime.MinValue;
         public string? IconPath { get; set; }
-        public string Glyph => string.IsNullOrWhiteSpace(DisplayName) ? "A" : DisplayName[..1].ToUpperInvariant();
+        public string Glyph
+        {
+            get
+            {
+                var words = (DisplayName ?? "").Split(
+                    new[] { ' ', '_', '-', '.', '(', ')' },
+                    StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length == 0) return "A";
+                if (words.Length > 1)
+                    return string.Concat(words.Take(2).Select(word => char.ToUpperInvariant(word[0])));
+                return words[0][..1].ToUpperInvariant();
+            }
+        }
+        [JsonIgnore] public string LibraryStatus => File.Exists(ApkPath)
+            ? PackageSummary
+            : "File missing · original path retained";
         [JsonIgnore] public ImageSource? Icon { get; set; }
     }
 
@@ -499,10 +810,12 @@ public partial class MainWindow : Window
     private async Task InspectAsync(string apkPath, CancellationToken cancellationToken)
     {
         Process? activeProcess = null;
+        cancellationToken.ThrowIfCancellationRequested();
         var root = FindInspectorRoot();
         if (root is null)
         {
-            InspectStatus.Text = "Inspector files not found. Run from a DroidBox source checkout.";
+            if (!cancellationToken.IsCancellationRequested)
+                InspectStatus.Text = "Inspector files not found. Run from a DroidBox source checkout.";
             return;
         }
         try
@@ -534,6 +847,7 @@ public partial class MainWindow : Window
             var stdoutTask = ReadBoundedAsync(activeProcess.StandardOutput, 2_000_000, timeout.Token);
             var stderrTask = ReadBoundedAsync(activeProcess.StandardError, 32_000, timeout.Token);
             await Task.WhenAll(stdoutTask, stderrTask, activeProcess.WaitForExitAsync(timeout.Token));
+            cancellationToken.ThrowIfCancellationRequested();
             var outputResult = await stdoutTask;
             var errorResult = await stderrTask;
             if (outputResult.truncated) { InspectStatus.Text = "Inspector output exceeded the safety limit."; return; }
@@ -547,6 +861,10 @@ public partial class MainWindow : Window
             var package = Read("package");
             var appLabel = Read("application_label");
             var version = Read("version_name");
+            var versionCodeText = Read("version_code");
+            long? versionCode = long.TryParse(versionCodeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedVersionCode)
+                ? parsedVersionCode
+                : null;
             var minSdk = Read("min_sdk");
             var targetSdk = Read("target_sdk");
             var permissions = data.TryGetProperty("permissions", out var p) && p.ValueKind == JsonValueKind.Array ? p.GetArrayLength() : 0;
@@ -556,6 +874,9 @@ public partial class MainWindow : Window
             if (AppLibraryList.SelectedItem is ApkLibraryEntry selectedEntry && string.Equals(selectedEntry.ApkPath, apkPath, StringComparison.OrdinalIgnoreCase))
             {
                 selectedEntry.PackageSummary = package;
+                selectedEntry.PackageName = package == "—" ? "" : package;
+                selectedEntry.VersionName = version == "—" ? null : version;
+                selectedEntry.VersionCode = versionCode;
                 if (appLabel != "—" && !appLabel.StartsWith("@", StringComparison.Ordinal))
                     selectedEntry.DisplayName = appLabel;
                 SelectedAppTitle.Text = selectedEntry.DisplayName;
@@ -563,17 +884,22 @@ public partial class MainWindow : Window
                 SaveAppLibrary();
             }
             InspectStatus.Text = "App details loaded. Double-click its icon or choose Launch app.";
-            MetadataText.Text = $"Package: {package}\nVersion: {version}\nSDK: min {minSdk} / target {targetSdk}\nPermissions: {permissions} • Activities: {activities}\nDEX files: {dex} • Native libraries: {libs}";
+            MetadataText.Text = $"Package ID: {package}\nVersion: {version} (code {versionCodeText})\nSDK: min {minSdk} / target {targetSdk}\nPermissions: {permissions} • Activities: {activities}\nDEX files: {dex} • Native libraries: {libs}";
         }
         catch (OperationCanceledException)
         {
             try { if (activeProcess is { HasExited: false }) activeProcess.Kill(entireProcessTree: true); } catch { }
-            InspectStatus.Text = "Inspection cancelled or timed out.";
+            // A newer selection owns the details panel now; don't overwrite its status.
+            if (!cancellationToken.IsCancellationRequested)
+                InspectStatus.Text = "Inspection cancelled or timed out.";
         }
         catch (Exception ex)
         {
-            InspectStatus.Text = "Inspector unavailable. Check Python installation.";
-            MetadataText.Text = ex.Message.Length > 800 ? ex.Message[..800] : ex.Message;
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                InspectStatus.Text = "Inspector unavailable. Check Python installation.";
+                MetadataText.Text = ex.Message.Length > 800 ? ex.Message[..800] : ex.Message;
+            }
         }
         finally { activeProcess?.Dispose(); }
     }
@@ -592,6 +918,11 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = "Select Android runtime component", Filter = "Runtime executable (*.exe)|*.exe", CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         _runtimePath = dialog.FileName;
+        _runtimeHealthTitle = null;
+        _runtimeHealthDetail = null;
+        _runtimeHealthColor = null;
+        RuntimeDiagnosticsText.Clear();
+        RuntimeDiagnosticsText.Visibility = Visibility.Collapsed;
         var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
         RuntimePathText.Text = string.IsNullOrWhiteSpace(version) ? Path.GetFileName(_runtimePath) : $"{Path.GetFileName(_runtimePath)} • {version}";
         UpdateRunButton();
@@ -599,12 +930,15 @@ public partial class MainWindow : Window
     }
     private async void CheckRuntimeButton_Click(object sender, RoutedEventArgs e)
     {
+        RuntimeDiagnosticsText.Visibility = Visibility.Visible;
         if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
         {
             RuntimeDiagnosticsText.Text = "Select a runtime executable first.";
+            SetRuntimeHealth("Runtime not ready", "No runtime executable is selected or the saved file is missing.", Color.FromRgb(224, 112, 112));
             return;
         }
         RuntimeDiagnosticsText.Text = "Checking runtime and Windows host…";
+        SetRuntimeHealth("Runtime diagnostics running", "The diagnostic command is being tested; Android app launch is not being tested.", Color.FromRgb(112, 170, 245));
         Process? process = null;
         try
         {
@@ -612,7 +946,12 @@ public partial class MainWindow : Window
             psi.ArgumentList.Add("diagnostics");
             psi.ArgumentList.Add("--json");
             process = new Process { StartInfo = psi };
-            if (!process.Start()) { RuntimeDiagnosticsText.Text = "Could not start runtime diagnostics."; return; }
+            if (!process.Start())
+            {
+                RuntimeDiagnosticsText.Text = "Could not start runtime diagnostics.";
+                SetRuntimeHealth("Runtime diagnostic failed", "Windows could not start the runtime diagnostics command.", Color.FromRgb(224, 112, 112));
+                return;
+            }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             var stdout = ReadBoundedAsync(process.StandardOutput, 24_000, timeout.Token);
             var stderr = ReadBoundedAsync(process.StandardError, 8_000, timeout.Token);
@@ -621,20 +960,27 @@ public partial class MainWindow : Window
             var error = (await stderr).text;
             if (process.ExitCode == 0)
             {
-                RuntimeDiagnosticsText.Text = "Runtime diagnostics completed.\n" + (output.Length > 1800 ? output[..1800] : output);
+                RuntimeDiagnosticsText.Text = "Runtime diagnostic command exited successfully.\n" + (output.Length > 1800 ? output[..1800] : output);
+                SetRuntimeHealth("Runtime diagnostic passed", "The executable answered its diagnostics command; Android initialisation and app rendering remain unverified.", Color.FromRgb(102, 220, 180));
             }
             else
             {
                 var detail = string.IsNullOrWhiteSpace(error) ? output : error;
                 RuntimeDiagnosticsText.Text = $"Diagnostics exited with code {process.ExitCode}.\n" + (detail.Length > 1400 ? detail[..1400] : detail);
+                SetRuntimeHealth("Runtime diagnostic failed", $"Diagnostic command exited with code {process.ExitCode}. See Runtime & compatibility for details.", Color.FromRgb(224, 112, 112));
             }
         }
         catch (OperationCanceledException)
         {
             try { if (process is { HasExited: false }) process.Kill(entireProcessTree: true); } catch { }
             RuntimeDiagnosticsText.Text = "Runtime diagnostics timed out after 12 seconds.";
+            SetRuntimeHealth("Runtime diagnostic timed out", "The diagnostic command did not finish within 12 seconds.", Color.FromRgb(224, 112, 112));
         }
-        catch (Exception ex) { RuntimeDiagnosticsText.Text = "Runtime diagnostics failed: " + (ex.Message.Length > 500 ? ex.Message[..500] : ex.Message); }
+        catch (Exception ex)
+        {
+            RuntimeDiagnosticsText.Text = "Runtime diagnostics failed: " + (ex.Message.Length > 500 ? ex.Message[..500] : ex.Message);
+            SetRuntimeHealth("Runtime diagnostic failed", "Windows could not complete the runtime diagnostic command.", Color.FromRgb(224, 112, 112));
+        }
         finally { process?.Dispose(); }
     }
     private void RunAppButton_Click(object sender, RoutedEventArgs e)
@@ -651,6 +997,9 @@ public partial class MainWindow : Window
         }
         var warning = "Experimental Android runtime launch. DroidBox does not sandbox this package yet. The app may access files, network, and other resources available to your Windows account. Only run APKs you trust. Continue?";
         if (MessageBox.Show(warning, "Security warning", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        RunAppButton.IsEnabled = false;
+        InspectStatus.Text = "Preparing the runtime session…";
+        SetRuntimeHealth("Preparing runtime", "Checking the selected package and preparing persistent runtime data.", Color.FromRgb(240, 198, 111));
         try
         {
             AppLog.Info($"Starting Android runtime for selected package. File exists={File.Exists(_selectedApkPath)}.");
@@ -717,8 +1066,14 @@ public partial class MainWindow : Window
                 var exitCode = process.ExitCode;
                 WriteRuntimeLog("droidbox", $"Runtime exited with code {exitCode}.");
                 _activeRuntimeProcess = null;
+                _runtimeStartedAtUtc = null;
+                _runtimeMonitorTimer.Stop();
                 StopRuntimeButton.IsEnabled = false;
                 UpdateRunButton();
+                RefreshOverviewCards();
+                SetRuntimeHealth(exitCode == 0 ? "Runtime process exited" : "Runtime process failed",
+                    exitCode == 0 ? "Process ended normally; Android initialisation and app rendering remain unverified." : $"Process exited with code {exitCode}; inspect the runtime log.",
+                    exitCode == 0 ? Color.FromRgb(240, 198, 111) : Color.FromRgb(224, 112, 112));
                 InspectStatus.Text = exitCode == 0 ? $"Runtime process ended normally, but this does not confirm that the Android app rendered. Open readable diagnostics. Log: {logPath}" : $"Runtime failed (exit code {exitCode}). Open diagnostics for the cause. Log: {logPath}";
                 if (exitCode != 0)
                 {
@@ -733,13 +1088,21 @@ public partial class MainWindow : Window
             {
                 process.Dispose();
                 AppLog.Error("Windows Process.Start returned false for the Android runtime.");
-                InspectStatus.Text = "Windows could not start the Android runtime.";
+                InspectStatus.Text = "Windows could not start the Android runtime. Check the selected executable and its permissions.";
+                SetRuntimeHealth("Runtime launch failed", "Windows did not start the selected runtime process.", Color.FromRgb(224, 112, 112));
+                UpdateRunButton();
+                RefreshOverviewCards();
                 return;
             }
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             _activeRuntimeProcess = process;
+            _runtimeStartedAtUtc = DateTime.UtcNow;
+            _runtimeMonitorTimer.Start();
             StopRuntimeButton.IsEnabled = true;
+            RunAppButton.IsEnabled = false;
+            RefreshOverviewCards();
+            SetRuntimeHealth("Runtime process started", $"Process ID {process.Id}; Android initialisation and app rendering are not yet confirmed.", Color.FromRgb(102, 220, 180));
             RunAppButton.IsEnabled = false;
             WriteRuntimeLog("droidbox", $"Started PID {process.Id}; APK: {_selectedApkPath}");
             AppLog.Info($"Android runtime process started. PID={process.Id}; log={logPath}");
@@ -748,7 +1111,10 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Error("Android runtime launch failed before the process was fully started.", ex);
-            InspectStatus.Text = "Android runtime launch failed.";
+            SetRuntimeHealth("Runtime launch failed", "Windows could not start the selected runtime process.", Color.FromRgb(224, 112, 112));
+            UpdateRunButton();
+            var launchError = ex.Message.Length > 320 ? ex.Message[..320] : ex.Message;
+            InspectStatus.Text = "Android runtime launch failed: " + launchError;
             MessageBox.Show(ex.Message, "DroidBox", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -763,7 +1129,9 @@ public partial class MainWindow : Window
         {
             if (_activeRuntimeProcess is { HasExited: false } process)
             {
+                SetRuntimeHealth("Runtime stopping", "Stop requested · waiting for the runtime process to exit.", Color.FromRgb(240, 198, 111));
                 process.Kill(entireProcessTree: true);
+                StopRuntimeButton.IsEnabled = false;
                 InspectStatus.Text = "Stop requested for the runtime process.";
             }
             else
@@ -796,30 +1164,34 @@ public partial class MainWindow : Window
     {
         try
         {
-            // Prefer the runtime shipped with this app version. This also migrates
-            // installations that previously saved a path to an older Stubuika build.
-            var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
-            if (Directory.Exists(bundledRoot))
-                _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
-            // Backward-compatible fallback for older preview builds.
+            // Honour a valid user-selected runtime first. A null saved path means
+            // automatic detection and keeps the bundled runtime as the default.
+            if (File.Exists(SettingsPath))
+            {
+                var settings = JsonSerializer.Deserialize<RuntimeSettings>(File.ReadAllText(SettingsPath));
+                if (!string.IsNullOrWhiteSpace(settings?.RuntimePath) && File.Exists(settings.RuntimePath))
+                    _runtimePath = settings.RuntimePath;
+            }
+
+            if (string.IsNullOrWhiteSpace(_runtimePath))
+            {
+                var bundledRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "DroidBox");
+                if (Directory.Exists(bundledRoot))
+                    _runtimePath = Directory.EnumerateFiles(bundledRoot, "DroidBoxRuntime.exe", SearchOption.AllDirectories).FirstOrDefault();
+            }
             if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var previousRuntimeRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Lunaria");
                 if (Directory.Exists(previousRuntimeRoot))
                     _runtimePath = Directory.EnumerateFiles(previousRuntimeRoot, "lunaria.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
-            if (string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(SettingsPath))
-            {
-                var settings = JsonSerializer.Deserialize<RuntimeSettings>(File.ReadAllText(SettingsPath));
-                if (!string.IsNullOrWhiteSpace(settings?.RuntimePath) && File.Exists(settings.RuntimePath))
-                    _runtimePath = settings.RuntimePath;
-            }
-            if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
+            if (string.IsNullOrWhiteSpace(_runtimePath))
             {
                 var legacyRoot = Path.Combine(AppContext.BaseDirectory, "runtime", "Stubuika");
                 if (Directory.Exists(legacyRoot))
                     _runtimePath = Directory.EnumerateFiles(legacyRoot, "stubuika.exe", SearchOption.AllDirectories).FirstOrDefault();
             }
+
             RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
                 ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
                 : "NKK DroidBox Runtime is missing from this build.";

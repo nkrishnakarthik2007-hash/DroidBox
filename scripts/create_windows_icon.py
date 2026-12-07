@@ -29,16 +29,24 @@ def sample(u: float, v: float):
         q = 0 if length2 == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / length2))
         return math.hypot(px - (ax + q * dx), py - (ay + q * dy)) <= width
 
-    left, right, top, bottom = 0.32, 0.68, 0.29, 0.72
-    n = (
-        segment(u, v, left, top, left, bottom, 0.047)
-        or segment(u, v, right, top, right, bottom, 0.047)
-        or segment(u, v, left, top, right, bottom, 0.047)
+    top, middle, bottom = 0.30, 0.50, 0.70
+    stroke = 0.027
+    # Compact NKK monogram: one N followed by two K letters.
+    monogram = (
+        segment(u, v, 0.17, top, 0.17, bottom, stroke)
+        or segment(u, v, 0.37, top, 0.37, bottom, stroke)
+        or segment(u, v, 0.17, top, 0.37, bottom, stroke)
+        or segment(u, v, 0.47, top, 0.47, bottom, stroke)
+        or segment(u, v, 0.47, middle, 0.61, top, stroke)
+        or segment(u, v, 0.47, middle, 0.61, bottom, stroke)
+        or segment(u, v, 0.68, top, 0.68, bottom, stroke)
+        or segment(u, v, 0.68, middle, 0.82, top, stroke)
+        or segment(u, v, 0.68, middle, 0.82, bottom, stroke)
     )
-    if n:
+    if monogram:
         return (255, 255, 255, 255)
 
-    if (u - 0.765) ** 2 + (v - 0.245) ** 2 <= 0.045 ** 2:
+    if (u - 0.82) ** 2 + (v - 0.20) ** 2 <= 0.035 ** 2:
         return (111, 246, 218, 255)
 
     # A subtle inset edge gives the mark a finished Windows app-icon feel.
