@@ -858,6 +858,9 @@ public partial class MainWindow : Window
         }
         var warning = "Experimental Android runtime launch. DroidBox does not sandbox this package yet. The app may access files, network, and other resources available to your Windows account. Only run APKs you trust. Continue?";
         if (MessageBox.Show(warning, "Security warning", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        RunAppButton.IsEnabled = false;
+        InspectStatus.Text = "Preparing the runtime session…";
+        SetRuntimeHealth("Preparing runtime", "Checking the selected package and preparing persistent runtime data.", Color.FromRgb(240, 198, 111));
         try
         {
             AppLog.Info($"Starting Android runtime for selected package. File exists={File.Exists(_selectedApkPath)}.");
@@ -944,8 +947,9 @@ public partial class MainWindow : Window
             {
                 process.Dispose();
                 AppLog.Error("Windows Process.Start returned false for the Android runtime.");
-                InspectStatus.Text = "Windows could not start the Android runtime.";
+                InspectStatus.Text = "Windows could not start the Android runtime. Check the selected executable and its permissions.";
                 SetRuntimeHealth("Runtime launch failed", "Windows did not start the selected runtime process.", Color.FromRgb(224, 112, 112));
+                UpdateRunButton();
                 RefreshOverviewCards();
                 return;
             }
@@ -965,7 +969,9 @@ public partial class MainWindow : Window
         {
             AppLog.Error("Android runtime launch failed before the process was fully started.", ex);
             SetRuntimeHealth("Runtime launch failed", "Windows could not start the selected runtime process.", Color.FromRgb(224, 112, 112));
-            InspectStatus.Text = "Android runtime launch failed.";
+            UpdateRunButton();
+            var launchError = ex.Message.Length > 320 ? ex.Message[..320] : ex.Message;
+            InspectStatus.Text = "Android runtime launch failed: " + launchError;
             MessageBox.Show(ex.Message, "DroidBox", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
