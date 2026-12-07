@@ -32,6 +32,7 @@
    <StackPanel>
     <TextBlock Text="RECENT RUNTIME SESSIONS" Foreground="#AFC8F4" FontSize="9" FontWeight="Bold"/>
     <TextBlock x:Name="SessionTimelineText" Text="Reading recent runtime sessions…" Foreground="#D7E3F7" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    <TextBlock x:Name="ErrorSummaryText" Text="Scanning recent errors…" Foreground="#E5C9A4" FontSize="10" Margin="0,8,0,0" TextWrapping="Wrap"/>
     <TextBlock Text="A started process is not proof that Android booted or that an APK rendered." Foreground="#8F9DB9" FontSize="9" Margin="0,5,0,0" TextWrapping="Wrap"/>
    </StackPanel>
   </Border>
