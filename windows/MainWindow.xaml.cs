@@ -311,6 +311,9 @@ public partial class MainWindow : Window
         var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
         OverviewRuntime.Text = runtimeReady ? "Available" : "Not detected";
         SidebarRuntimeStatus.Text = runtimeReady ? "Runtime detected" : "Runtime not ready";
+        FirstRunRuntimeText.Text = runtimeReady
+            ? "DroidBox Runtime is present. This confirms the component is installed, not that every Android app is compatible."
+            : "The bundled runtime was not found. Check the build or open Runtime & compatibility.";
         EmptyState.Visibility = _apps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
     }
