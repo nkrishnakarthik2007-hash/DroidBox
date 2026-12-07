@@ -383,6 +383,18 @@ public partial class MainWindow : Window
             "Runtime component found" => "Component found",
             _ => "Not detected"
         };
+        OverviewRuntimeDetail.Text = title switch
+        {
+            "Runtime process running" or "Runtime process started" => "Process active · Android boot not confirmed",
+            "Runtime stopping" => "Waiting for the process to exit",
+            "Runtime diagnostics running" => "Testing the runtime command",
+            "Runtime diagnostic passed" => "Command responded · Android boot not confirmed",
+            "Runtime diagnostic timed out" => "Open Diagnostics to inspect the timeout",
+            "Runtime diagnostic failed" or "Runtime launch failed" or "Runtime process failed" => "Open Diagnostics for troubleshooting",
+            "Runtime process exited" => "Process stopped · APK rendering unverified",
+            "Runtime component found" => "Executable detected · diagnostics not run",
+            _ => "Check runtime settings and diagnostics"
+        };
     }
 
     private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
