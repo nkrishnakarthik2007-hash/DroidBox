@@ -39,6 +39,9 @@ jobs:
           echo "Luna UI commit: $(git -C runtime/lunaria/src/luna-ui rev-parse HEAD)"
           git -C runtime/lunaria status --short
 
+      - name: Apply NKK DroidBox runtime branding
+        run: python scripts/brand_lunaria_runtime.py
+
       - name: Set up Python 3.11 for upstream build scripts
         uses: actions/setup-python@v5
         with:
