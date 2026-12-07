@@ -293,6 +293,49 @@ jobs:
           if (-not (Test-Path "artifacts/velopack/releases.win.json")) { throw "Velopack release feed was not generated." }
           if (-not (Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe")) { throw "Velopack installer was not generated." }
 
+      - name: Install and uninstall packaged DroidBox
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Get-ChildItem "artifacts/velopack" -Filter "*Setup.exe" | Select-Object -First 1
+          if (-not $setup) { throw "Velopack Setup.exe was not generated." }
+
+          $installRoot = Join-Path $env:RUNNER_TEMP "DroidBox-Install-Smoke"
+          $setupLog = Join-Path $env:RUNNER_TEMP "DroidBox-Setup-Smoke.log"
+          $uninstallLog = Join-Path $env:RUNNER_TEMP "DroidBox-Uninstall-Smoke.log"
+          $resultFile = Join-Path $env:RUNNER_TEMP "DroidBox-Installer-Smoke-Result.txt"
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+
+          $install = Start-Process -FilePath $setup.FullName -ArgumentList @("--silent", "--installto", $installRoot, "--log", $setupLog) -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "DroidBox Setup.exe returned exit code $($install.ExitCode)." }
+
+          $rootStub = Join-Path $installRoot "DroidBox.Windows.exe"
+          $updateExe = Join-Path $installRoot "Update.exe"
+          $currentExe = Join-Path $installRoot "current/DroidBox.Windows.exe"
+          $runtimeExe = Join-Path $installRoot "current/runtime/Lunaria/lunaria.exe"
+          $versionFile = Join-Path $installRoot "current/sq.version"
+          foreach ($required in @($rootStub, $updateExe, $currentExe, $runtimeExe, $versionFile)) {
+            if (-not (Test-Path $required -PathType Leaf)) { throw "Installed DroidBox file is missing: $required" }
+          }
+          "PASS: silent installer created the launcher, updater, app payload, version metadata and Lunaria runtime." | Set-Content $resultFile
+
+          $uninstall = Start-Process -FilePath $updateExe -ArgumentList @("uninstall", "--silent", "--log", $uninstallLog) -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "DroidBox Update.exe uninstall returned exit code $($uninstall.ExitCode)." }
+          if ((Test-Path $currentExe) -or (Test-Path $updateExe)) { throw "DroidBox files remain after the uninstall command." }
+          "PASS: Velopack Update.exe silently uninstalled the test installation." | Add-Content $resultFile
+
+      - name: Upload installer lifecycle test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DroidBox-Installer-Lifecycle-Smoke-Test
+          path: |
+            ${{ runner.temp }}/DroidBox-Setup-Smoke.log
+            ${{ runner.temp }}/DroidBox-Uninstall-Smoke.log
+            ${{ runner.temp }}/DroidBox-Installer-Smoke-Result.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload installer preview artifact
         uses: actions/upload-artifact@v4
         with:
