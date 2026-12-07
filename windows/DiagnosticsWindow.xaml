@@ -11,7 +11,7 @@
   <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#273148"/><Setter Property="BorderBrush" Value="#46516D"/></Style>
  </Window.Resources>
  <Grid Margin="24">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel>
    <TextBlock Text="NKK  /  DROIDBOX  /  DEVELOPER TOOLS" Foreground="#AFA5FF" FontSize="10" FontWeight="Bold"/>
    <TextBlock Text="Diagnostics &amp; activity" FontSize="27" FontWeight="Bold" Margin="0,7,0,0"/>
@@ -28,7 +28,14 @@
     <Button x:Name="CopyCommandButton" Grid.Column="1" Content="Copy PowerShell command" Click="CopyPowerShellCommand_Click" VerticalAlignment="Center" Padding="18,12"/>
    </Grid>
   </Border>
-  <Grid Grid.Row="2" Margin="0,16,0,12">
+  <Border Grid.Row="2" Margin="0,12,0,0" Background="#14243A" BorderBrush="#344A69" BorderThickness="1" CornerRadius="12" Padding="12">
+   <StackPanel>
+    <TextBlock Text="RECENT RUNTIME SESSIONS" Foreground="#AFC8F4" FontSize="9" FontWeight="Bold"/>
+    <TextBlock x:Name="SessionTimelineText" Text="Reading recent runtime sessions…" Foreground="#D7E3F7" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    <TextBlock Text="A started process is not proof that Android booted or that an APK rendered." Foreground="#8F9DB9" FontSize="9" Margin="0,5,0,0" TextWrapping="Wrap"/>
+   </StackPanel>
+  </Border>
+  <Grid Grid.Row="3" Margin="0,12,0,12">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <TextBox x:Name="SearchBox" Grid.Column="0" Height="36" VerticalContentAlignment="Center" Padding="10,4" Background="#172238" Foreground="#F4F5FF" BorderBrush="#46516D" TextChanged="SearchBox_TextChanged" ToolTip="Search messages"/>
    <ComboBox x:Name="LevelFilter" Grid.Column="1" Margin="8,0,0,0" Height="36" SelectedIndex="0" SelectionChanged="LevelFilter_SelectionChanged" Background="#172238" Foreground="#F4F5FF">
@@ -37,10 +44,10 @@
    <Button Grid.Column="2" Content="Refresh" Click="Refresh_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
    <Button Grid.Column="3" Content="Open folder" Click="OpenFolder_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
   </Grid>
-  <Border Grid.Row="3" Background="#10192B" BorderBrush="#35415C" BorderThickness="1" CornerRadius="12" Padding="10">
+  <Border Grid.Row="4" Background="#10192B" BorderBrush="#35415C" BorderThickness="1" CornerRadius="12" Padding="10">
    <TextBox x:Name="LogText" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Foreground="#D7DEEF" FontFamily="Cascadia Mono" FontSize="11"/>
   </Border>
-  <Grid Grid.Row="4" Margin="0,12,0,0">
+  <Grid Grid.Row="5" Margin="0,12,0,0">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <TextBlock x:Name="StatusText" Grid.Column="0" Text="Looking for DroidBox logs…" Foreground="#8994AE" FontSize="10" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Copy visible logs" Click="Copy_Click" Style="{StaticResource QuietButton}" Padding="13,7"/><Button Content="Close" Click="Close_Click" Padding="13,7" Margin="8,0,0,0" Style="{StaticResource QuietButton}"/></StackPanel>
