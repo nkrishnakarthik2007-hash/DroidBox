@@ -61,9 +61,9 @@ public partial class MainWindow : Window
         using (var dc = visual.RenderOpen())
         {
             dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(91, 72, 207)), new Pen(new SolidColorBrush(Color.FromRgb(174, 153, 255)), 2), new Rect(2, 2, 60, 60), 17, 17);
-            var text = new FormattedText("N", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            var text = new FormattedText("NKK", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI Black"), FontStyles.Normal, FontWeights.Black, FontStretches.Normal),
-                39, Brushes.White, 1.0);
+                18, Brushes.White, 1.0);
             dc.DrawText(text, new Point((64 - text.Width) / 2, (64 - text.Height) / 2 - 1));
             dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(102, 244, 214)), null, new Point(51, 13), 4, 4);
         }
