@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private Process? _activeRuntimeProcess;
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
+    private Action? _applyPendingUpdate;
     private bool _isFullscreen;
     private WindowState _windowedState = WindowState.Maximized;
     private Rect _windowedBounds;
@@ -168,6 +169,14 @@ public partial class MainWindow : Window
     private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
         => await CheckForUpdatesAsync();
 
+    private void ApplyUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_applyPendingUpdate is null) return;
+        UpdateStatusText.Text = "Applying update and restarting DroidBox…";
+        ApplyUpdateButton.IsEnabled = false;
+        _applyPendingUpdate();
+    }
+
     private async Task CheckForUpdatesAsync()
     {
         if (_updateCheckRunning) return;
@@ -193,23 +202,16 @@ public partial class MainWindow : Window
             }
 
             var version = update.TargetFullRelease.Version.ToString();
-            // Download in the background automatically; only ask before restarting the user's app.
+            // Download in the background, then offer a non-blocking restart action in the dashboard.
+            ApplyUpdateButton.Visibility = Visibility.Collapsed;
             UpdateStatusText.Text = $"DroidBox {version} found. Downloading update… 0%";
             await _updateManager.DownloadUpdatesAsync(update, percent =>
                 Dispatcher.Invoke(() => UpdateStatusText.Text = $"Downloading update… {percent}%"));
 
-            var answer = MessageBox.Show(
-                $"DroidBox {version} has been downloaded. Restart now to finish updating? Your APKs, settings and logs are stored separately from application files.",
-                "DroidBox update ready", MessageBoxButton.YesNo, MessageBoxImage.Information);
-            if (answer == MessageBoxResult.Yes)
-            {
-                UpdateStatusText.Text = "Applying update and restarting DroidBox…";
-                _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
-            }
-            else
-            {
-                UpdateStatusText.Text = $"Update {version} is ready. Restart DroidBox when convenient to apply it.";
-            }
+            _applyPendingUpdate = () => _updateManager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            ApplyUpdateButton.IsEnabled = true;
+            ApplyUpdateButton.Visibility = Visibility.Visible;
+            UpdateStatusText.Text = $"DroidBox {version} is ready. Your apps and settings will stay on this PC.";
         }
         catch (Exception ex)
         {
