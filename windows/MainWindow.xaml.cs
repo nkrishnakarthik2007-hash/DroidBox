@@ -429,6 +429,7 @@ public partial class MainWindow : Window
             : "NKK DroidBox Runtime will be auto-detected from this installation.";
         SaveRuntimeSettings();
         UpdateRunButton();
+        RefreshOverviewCards();
     }
 
     private void CloudAccountButton_Click(object sender, RoutedEventArgs e)
@@ -767,6 +768,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
         {
             RuntimeDiagnosticsText.Text = "Select a runtime executable first.";
+            SetRuntimeHealth("Runtime not ready", "No runtime executable is selected or the saved file is missing.", Color.FromRgb(224, 112, 112));
             return;
         }
         RuntimeDiagnosticsText.Text = "Checking runtime and Windows host…";
@@ -911,6 +913,8 @@ public partial class MainWindow : Window
                 process.Dispose();
                 AppLog.Error("Windows Process.Start returned false for the Android runtime.");
                 InspectStatus.Text = "Windows could not start the Android runtime.";
+                SetRuntimeHealth("Runtime launch failed", "Windows did not start the selected runtime process.", Color.FromRgb(224, 112, 112));
+                RefreshOverviewCards();
                 return;
             }
             process.BeginOutputReadLine();
