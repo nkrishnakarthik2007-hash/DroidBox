@@ -477,7 +477,9 @@ public partial class MainWindow : Window
         }
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\\"{entry.ApkPath}\\"") { UseShellExecute = true });
+            var explorer = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            explorer.ArgumentList.Add("/select," + entry.ApkPath);
+            Process.Start(explorer);
             InspectStatus.Text = "Opened the package location in File Explorer.";
         }
         catch (Exception ex)
