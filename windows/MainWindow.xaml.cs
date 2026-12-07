@@ -399,7 +399,8 @@ public partial class MainWindow : Window
             {
                 var diagnostics = new DiagnosticsWindow { Owner = this };
                 diagnostics.ShowDialog();
-            })
+            },
+            () => _ = CheckForUpdatesAsync())
         { Owner = this };
         settings.ShowDialog();
     }
