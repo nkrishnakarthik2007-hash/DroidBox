@@ -109,6 +109,13 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Enter && AppLibraryList.IsKeyboardFocusWithin
+            && AppLibraryList.SelectedItem is ApkLibraryEntry && RunAppButton.IsEnabled)
+        {
+            RunAppButton_Click(AppLibraryList, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
         if (_isFullscreen && (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.M)
         {
             FullscreenControls.Visibility = FullscreenControls.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
