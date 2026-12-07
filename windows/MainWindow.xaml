@@ -2,14 +2,17 @@
  <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="42" ResizeBorderThickness="7" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/></shell:WindowChrome.WindowChrome>
  <Window.Resources>
   <SolidColorBrush x:Key="Muted" Color="#91A0BF"/>
-  <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#665BDB"/><Setter Property="BorderBrush" Value="#8F82FF"/></Style>
+  
   <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource DroidBoxQuietButton}"/>
   <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource QuietButton}"><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="14,11"/><Setter Property="Margin" Value="0,3"/></Style>
   <Style TargetType="ScrollBar"><Setter Property="Width" Value="8"/><Setter Property="Background" Value="Transparent"/></Style>
  </Window.Resources>
  <Grid>
   <Grid.Background><RadialGradientBrush Center="0.12,0.0" GradientOrigin="0.12,0.0" RadiusX="1.2" RadiusY="1.2"><GradientStop Color="#252052" Offset="0"/><GradientStop Color="#10182A" Offset=".56"/><GradientStop Color="#090D18" Offset="1"/></RadialGradientBrush></Grid.Background>
-  <Ellipse Width="500" Height="500" Fill="#1E7563FF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-130,0" IsHitTestVisible="False"><Ellipse.Effect><BlurEffect Radius="110"/></Ellipse.Effect></Ellipse>
+  <Ellipse Width="500" Height="500" Fill="#1E7563FF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-240,-130,0" IsHitTestVisible="False" Opacity="0.72">
+   <Ellipse.Effect><BlurEffect Radius="110"/></Ellipse.Effect>
+   <Ellipse.Triggers><EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard RepeatBehavior="Forever" AutoReverse="True"><DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.55" To="0.95" Duration="0:0:6"/></Storyboard></BeginStoryboard></EventTrigger></Ellipse.Triggers>
+  </Ellipse>
   <Grid x:Name="WindowRootGrid">
    <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <Grid x:Name="WindowChromeBar" Grid.Row="0" Background="#C40D1426">
