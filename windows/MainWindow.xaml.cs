@@ -573,7 +573,9 @@ public partial class MainWindow : Window
         _inspection = new CancellationTokenSource();
         _selectedApkPath = entry.ApkPath;
         UpdateRunButton();
-        FileInfoText.Text = File.Exists(entry.ApkPath) ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · Stored in DroidBox library" : "APK file is missing. Remove and add it again.";
+        FileInfoText.Text = File.Exists(entry.ApkPath)
+            ? $"{FormatSize(new FileInfo(entry.ApkPath).Length)} · {Path.GetExtension(entry.ApkPath).TrimStart('.').ToUpperInvariant()} · Added {entry.ImportedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.CurrentCulture)}"
+            : "Package file is missing. Remove and add it again.";
         InspectStatus.Text = "Reading app details…";
         MetadataText.Text = "";
         if (File.Exists(entry.ApkPath) && Path.GetExtension(entry.ApkPath).Equals(".apk", StringComparison.OrdinalIgnoreCase))
@@ -828,7 +830,7 @@ public partial class MainWindow : Window
                 SaveAppLibrary();
             }
             InspectStatus.Text = "App details loaded. Double-click its icon or choose Launch app.";
-            MetadataText.Text = $"Package: {package}\nVersion: {version}\nSDK: min {minSdk} / target {targetSdk}\nPermissions: {permissions} • Activities: {activities}\nDEX files: {dex} • Native libraries: {libs}";
+            MetadataText.Text = $"Package ID: {package}\nVersion: {version} (code {versionCodeText})\nSDK: min {minSdk} / target {targetSdk}\nPermissions: {permissions} • Activities: {activities}\nDEX files: {dex} • Native libraries: {libs}";
         }
         catch (OperationCanceledException)
         {
