@@ -111,20 +111,72 @@ finally {
     private static string ExplainLine(string line)
     {
         var message = StripPrefix(line);
-        if (line.Contains("[stderr]", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("fatal", StringComparison.OrdinalIgnoreCase)
+        var hint = GetFailureHint(message);
+        var isError = message.Contains("fatal", StringComparison.OrdinalIgnoreCase)
             || message.Contains("exception", StringComparison.OrdinalIgnoreCase)
             || message.Contains("failed", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("error", StringComparison.OrdinalIgnoreCase))
-            return "ERROR  ·  " + message;
-        if (message.Contains("warning", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("warn:", StringComparison.OrdinalIgnoreCase))
-            return "WARNING  ·  " + message;
-        if (line.Contains("[stdout]", StringComparison.OrdinalIgnoreCase))
-            return "INFO  ·  " + message;
-        if (line.Contains("[droidbox]", StringComparison.OrdinalIgnoreCase))
-            return "DROIDBOX  ·  " + message;
-        return line;
+            || message.Contains("error", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("denied", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase);
+        var isWarning = message.Contains("warning", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("warn:", StringComparison.OrdinalIgnoreCase);
+
+        var level = isError ? "ERROR" : isWarning ? "WARNING"
+            : line.Contains("[stdout]", StringComparison.OrdinalIgnoreCase) ? "INFO"
+            : line.Contains("[droidbox]", StringComparison.OrdinalIgnoreCase) ? "DROIDBOX" : "";
+        if (level.Length == 0) return line;
+        return hint is null ? level + "  ·  " + message
+            : level + "  ·  " + message + Environment.NewLine + "       POSSIBLE CAUSE  ·  " + hint;
+    }
+
+    // These are cautious pattern-based hints, not definitive diagnoses. The original
+    // runtime message is always retained so users can share the exact underlying error.
+    private static string? GetFailureHint(string message)
+    {
+        if (message.Contains("VCRUNTIME", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("MSVCP", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("DLL was not found", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("0xc0000135", StringComparison.OrdinalIgnoreCase))
+            return "A Windows runtime dependency may be missing. Repair/install the required Microsoft Visual C++ runtime and retry.";
+        if (message.Contains("access is denied", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("permission denied", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("unauthorizedaccess", StringComparison.OrdinalIgnoreCase))
+            return "Windows may be blocking access to a file or folder. Check permissions and whether security software quarantined a runtime file.";
+        if (message.Contains("no such file", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("file not found", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("cannot find the path", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("config", StringComparison.OrdinalIgnoreCase) && message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            return "A required runtime file, folder or configuration path may be missing. Check the selected runtime folder and bundled files.";
+        if (message.Contains("vulkan", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("opengl", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("egl_", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("d3d", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("renderer", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("gpu", StringComparison.OrdinalIgnoreCase))
+            return "The graphics backend or Windows display driver may be incompatible. Check GPU driver support and the runtime's graphics requirements.";
+        if (message.Contains("address already in use", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("port is already", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("bind failed", StringComparison.OrdinalIgnoreCase))
+            return "Another process may already be using a required network port or socket. Close the conflicting session and retry.";
+        if (message.Contains("out of memory", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("allocation failed", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("not enough memory", StringComparison.OrdinalIgnoreCase))
+            return "The runtime may have run out of available memory. Close heavy applications and retry; this message alone does not identify the exact resource limit.";
+        if (message.Contains("unsupported", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("not implemented", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("unknown option", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("unrecognized option", StringComparison.OrdinalIgnoreCase))
+            return "This runtime build may not support the requested option or Android feature. Check the runtime version and compatibility notes.";
+        if (message.Contains("segmentation fault", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("access violation", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("0xc0000005", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("panic", StringComparison.OrdinalIgnoreCase))
+            return "The runtime may have crashed internally. Save the diagnostic bundle and report the full log; avoid repeatedly launching an unstable build.";
+        if (message.Contains("adb", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("device offline", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("emulator", StringComparison.OrdinalIgnoreCase) && message.Contains("not found", StringComparison.OrdinalIgnoreCase))
+            return "An Android bridge or guest-device component may be unavailable. Check whether this runtime build includes and starts its Android environment.";
+        return null;
     }
     private static string StripPrefix(string line)
     {
