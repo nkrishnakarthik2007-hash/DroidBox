@@ -36,13 +36,14 @@
    </StackPanel>
   </Border>
   <Grid Grid.Row="3" Margin="0,12,0,12">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="150"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="145"/><ColumnDefinition Width="125"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <TextBox x:Name="SearchBox" Grid.Column="0" Height="36" VerticalContentAlignment="Center" Padding="10,4" Background="#172238" Foreground="#F4F5FF" BorderBrush="#46516D" TextChanged="SearchBox_TextChanged" ToolTip="Search messages"/>
-   <ComboBox x:Name="LevelFilter" Grid.Column="1" Margin="8,0,0,0" Height="36" SelectedIndex="0" SelectionChanged="LevelFilter_SelectionChanged" Background="#172238" Foreground="#F4F5FF">
+   <ComboBox x:Name="SessionFilter" Grid.Column="1" Margin="8,0,0,0" Height="36" SelectionChanged="SessionFilter_SelectionChanged" Background="#172238" Foreground="#F4F5FF" ToolTip="Choose one runtime session or all recent logs"/>
+   <ComboBox x:Name="LevelFilter" Grid.Column="2" Margin="8,0,0,0" Height="36" SelectedIndex="0" SelectionChanged="LevelFilter_SelectionChanged" Background="#172238" Foreground="#F4F5FF">
     <ComboBoxItem Content="All messages"/><ComboBoxItem Content="Errors only"/><ComboBoxItem Content="Warnings"/><ComboBoxItem Content="DroidBox only"/>
    </ComboBox>
-   <Button Grid.Column="2" Content="Refresh" Click="Refresh_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
-   <Button Grid.Column="3" Content="Open folder" Click="OpenFolder_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
+   <Button Grid.Column="3" Content="Refresh" Click="Refresh_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
+   <Button Grid.Column="4" Content="Open folder" Click="OpenFolder_Click" Margin="8,0,0,0" Padding="13,7" Style="{StaticResource QuietButton}"/>
   </Grid>
   <Border Grid.Row="4" Background="#10192B" BorderBrush="#35415C" BorderThickness="1" CornerRadius="12" Padding="10">
    <TextBox x:Name="LogText" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0" Foreground="#D7DEEF" FontFamily="Cascadia Mono" FontSize="11"/>
