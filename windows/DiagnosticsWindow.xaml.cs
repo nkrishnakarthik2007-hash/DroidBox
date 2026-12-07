@@ -462,7 +462,7 @@ finally {
         var selectedLevel = (LevelFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All messages";
         var selectedCategory = (ErrorCategoryFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All categories";
         var query = SearchBox.Text.Trim();
-        var lines = _allText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+        var lines = _allText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
         var filtered = new List<string>();
         var includeFailureContinuation = false;
 
