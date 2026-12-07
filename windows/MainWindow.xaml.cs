@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private string? _selectedApkPath;
     private string? _runtimePath;
     private Process? _activeRuntimeProcess;
+    private DateTime? _runtimeStartedAtUtc;
+    private readonly DispatcherTimer _runtimeMonitorTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private string? _runtimeHealthTitle;
     private string? _runtimeHealthDetail;
     private Color? _runtimeHealthColor;
@@ -167,6 +169,8 @@ public partial class MainWindow : Window
     {
         AppLog.Info("MainWindow constructor started.");
         InitializeComponent();
+        _runtimeMonitorTimer.Tick += (_, _) => RefreshRuntimeSessionDuration();
+        Closed += (_, _) => _runtimeMonitorTimer.Stop();
         AppLog.Info("MainWindow XAML initialized.");
         Icon = CreateAppIcon();
         Loaded += (_, _) => BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)));
@@ -342,6 +346,23 @@ public partial class MainWindow : Window
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
     }
 
+    private void RefreshRuntimeSessionDuration()
+    {
+        if (_activeRuntimeProcess is not { HasExited: false } || !_runtimeStartedAtUtc.HasValue)
+        {
+            _runtimeMonitorTimer.Stop();
+            return;
+        }
+
+        var elapsed = DateTime.UtcNow - _runtimeStartedAtUtc.Value;
+        var duration = elapsed.TotalHours >= 1
+            ? elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
+            : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
+        SetRuntimeHealth("Runtime process running",
+            $"Process ID {_activeRuntimeProcess.Id} · active for {duration}. Android initialisation and app rendering are not yet confirmed.",
+            Color.FromRgb(102, 220, 180));
+    }
+
     private void SetRuntimeHealth(string title, string detail, Color dotColor)
     {
         _runtimeHealthTitle = title;
@@ -353,6 +374,7 @@ public partial class MainWindow : Window
         OverviewRuntime.Text = title switch
         {
             "Runtime process running" or "Runtime process started" => "Running",
+            "Runtime stopping" => "Stopping…",
             "Runtime diagnostics running" => "Testing…",
             "Runtime diagnostic passed" => "Diagnostic passed",
             "Runtime diagnostic timed out" => "Timed out",
@@ -927,6 +949,8 @@ public partial class MainWindow : Window
                 var exitCode = process.ExitCode;
                 WriteRuntimeLog("droidbox", $"Runtime exited with code {exitCode}.");
                 _activeRuntimeProcess = null;
+                _runtimeStartedAtUtc = null;
+                _runtimeMonitorTimer.Stop();
                 StopRuntimeButton.IsEnabled = false;
                 UpdateRunButton();
                 RefreshOverviewCards();
@@ -956,6 +980,8 @@ public partial class MainWindow : Window
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             _activeRuntimeProcess = process;
+            _runtimeStartedAtUtc = DateTime.UtcNow;
+            _runtimeMonitorTimer.Start();
             StopRuntimeButton.IsEnabled = true;
             RunAppButton.IsEnabled = false;
             RefreshOverviewCards();
@@ -986,6 +1012,7 @@ public partial class MainWindow : Window
         {
             if (_activeRuntimeProcess is { HasExited: false } process)
             {
+                SetRuntimeHealth("Runtime stopping", "Stop requested · waiting for the runtime process to exit.", Color.FromRgb(240, 198, 111));
                 process.Kill(entireProcessTree: true);
                 StopRuntimeButton.IsEnabled = false;
                 InspectStatus.Text = "Stop requested for the runtime process.";
