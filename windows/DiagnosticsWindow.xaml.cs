@@ -226,14 +226,18 @@ finally {
                 ? selectedSession : "All recent logs";
             _updatingSessionFilter = false;
 
-            SessionTimelineText.Text = BuildSessionTimeline(files
-                .Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
-                .Take(4).ToArray());
-            ErrorSummaryText.Text = BuildErrorSummary(files);
             var activeSelection = SessionFilter.SelectedItem as string ?? "All recent logs";
             var visibleFiles = activeSelection == "All recent logs"
                 ? files
                 : files.Where(file => string.Equals(Path.GetFileName(file), activeSelection, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var visibleSessions = visibleFiles
+                .Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
+                .Take(activeSelection == "All recent logs" ? 4 : 1).ToArray();
+            SessionScopeText.Text = activeSelection == "All recent logs"
+                ? $"Overview · latest {visibleSessions.Length} runtime session(s) · recent log files"
+                : $"Focused session · {activeSelection}";
+            SessionTimelineText.Text = BuildSessionTimeline(visibleSessions);
+            ErrorSummaryText.Text = BuildErrorSummary(visibleFiles);
             if (files.Length == 0)
             {
                 _allText = "No runtime logs yet.\r\n\r\nWhen you test an APK, DroidBox records runtime output here.\r\nYou can return to this screen after a test.";
