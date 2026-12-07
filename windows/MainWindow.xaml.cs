@@ -713,10 +713,12 @@ public partial class MainWindow : Window
     private async Task InspectAsync(string apkPath, CancellationToken cancellationToken)
     {
         Process? activeProcess = null;
+        cancellationToken.ThrowIfCancellationRequested();
         var root = FindInspectorRoot();
         if (root is null)
         {
-            InspectStatus.Text = "Inspector files not found. Run from a DroidBox source checkout.";
+            if (!cancellationToken.IsCancellationRequested)
+                InspectStatus.Text = "Inspector files not found. Run from a DroidBox source checkout.";
             return;
         }
         try
@@ -748,6 +750,7 @@ public partial class MainWindow : Window
             var stdoutTask = ReadBoundedAsync(activeProcess.StandardOutput, 2_000_000, timeout.Token);
             var stderrTask = ReadBoundedAsync(activeProcess.StandardError, 32_000, timeout.Token);
             await Task.WhenAll(stdoutTask, stderrTask, activeProcess.WaitForExitAsync(timeout.Token));
+            cancellationToken.ThrowIfCancellationRequested();
             var outputResult = await stdoutTask;
             var errorResult = await stderrTask;
             if (outputResult.truncated) { InspectStatus.Text = "Inspector output exceeded the safety limit."; return; }
@@ -789,12 +792,17 @@ public partial class MainWindow : Window
         catch (OperationCanceledException)
         {
             try { if (activeProcess is { HasExited: false }) activeProcess.Kill(entireProcessTree: true); } catch { }
-            InspectStatus.Text = "Inspection cancelled or timed out.";
+            // A newer selection owns the details panel now; don't overwrite its status.
+            if (!cancellationToken.IsCancellationRequested)
+                InspectStatus.Text = "Inspection cancelled or timed out.";
         }
         catch (Exception ex)
         {
-            InspectStatus.Text = "Inspector unavailable. Check Python installation.";
-            MetadataText.Text = ex.Message.Length > 800 ? ex.Message[..800] : ex.Message;
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                InspectStatus.Text = "Inspector unavailable. Check Python installation.";
+                MetadataText.Text = ex.Message.Length > 800 ? ex.Message[..800] : ex.Message;
+            }
         }
         finally { activeProcess?.Dispose(); }
     }
