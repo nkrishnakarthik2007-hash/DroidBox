@@ -10,6 +10,7 @@ public partial class DiagnosticsWindow : Window
     private readonly string _directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "Logs");
     private string _allText = "";
     private readonly DispatcherTimer _refreshTimer;
+    private bool _updatingSessionFilter;
     public DiagnosticsWindow()
     {
         InitializeComponent();
@@ -20,6 +21,10 @@ public partial class DiagnosticsWindow : Window
         Closed += (_, _) => _refreshTimer.Stop();
     }
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshLogs(preserveFollow: true);
+    private void SessionFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded && !_updatingSessionFilter) RefreshLogs(preserveFollow: true);
+    }
     private const string PowerShellBundleCommand = """
 $ErrorActionPreference = 'Stop'
 $logDir = Join-Path $env:LOCALAPPDATA 'DroidBox\Logs'
@@ -80,9 +85,23 @@ finally {
             Directory.CreateDirectory(_directory);
             var files = Directory.GetFiles(_directory, "*.log")
                 .OrderByDescending(File.GetLastWriteTimeUtc).Take(8).ToArray();
+            var selectedSession = SessionFilter.SelectedItem as string;
+            _updatingSessionFilter = true;
+            SessionFilter.Items.Clear();
+            SessionFilter.Items.Add("All recent logs");
+            foreach (var file in files.Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase)))
+                SessionFilter.Items.Add(Path.GetFileName(file));
+            SessionFilter.SelectedItem = selectedSession is not null && SessionFilter.Items.Contains(selectedSession)
+                ? selectedSession : "All recent logs";
+            _updatingSessionFilter = false;
+
             SessionTimelineText.Text = BuildSessionTimeline(files
                 .Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
                 .Take(4).ToArray());
+            var activeSelection = SessionFilter.SelectedItem as string ?? "All recent logs";
+            var visibleFiles = activeSelection == "All recent logs"
+                ? files
+                : files.Where(file => string.Equals(Path.GetFileName(file), activeSelection, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (files.Length == 0)
             {
                 _allText = "No runtime logs yet.\r\n\r\nWhen you test an APK, DroidBox records runtime output here.\r\nYou can return to this screen after a test.";
@@ -91,7 +110,7 @@ finally {
             else
             {
                 var builder = new StringBuilder();
-                foreach (var file in files)
+                foreach (var file in visibleFiles)
                 {
                     builder.AppendLine("════════ " + Path.GetFileName(file) + " ════════");
                     var lines = File.ReadLines(file).TakeLast(3000);
@@ -99,7 +118,9 @@ finally {
                     builder.AppendLine();
                 }
                 _allText = builder.ToString();
-                StatusText.Text = $"{files.Length} recent log file(s) · Showing up to 3,000 lines per file · Live refresh every 3 seconds";
+                StatusText.Text = activeSelection == "All recent logs"
+                    ? $"{visibleFiles.Length} recent log file(s) · Showing up to 3,000 lines per file · Live refresh every 3 seconds"
+                    : $"Session: {activeSelection} · Showing up to 3,000 lines · Live refresh every 3 seconds";
             }
             ApplyFilter();
             if (followTail) LogText.ScrollToEnd();
