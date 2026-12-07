@@ -112,14 +112,15 @@ finally {
     {
         var message = StripPrefix(line);
         var hint = GetFailureHint(message);
-        var isError = message.Contains("fatal", StringComparison.OrdinalIgnoreCase)
+        var isWarning = message.Contains("warning", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("warn:", StringComparison.OrdinalIgnoreCase);
+        var isError = !isWarning && (line.Contains("[stderr]", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("fatal", StringComparison.OrdinalIgnoreCase)
             || message.Contains("exception", StringComparison.OrdinalIgnoreCase)
             || message.Contains("failed", StringComparison.OrdinalIgnoreCase)
             || message.Contains("error", StringComparison.OrdinalIgnoreCase)
             || message.Contains("denied", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase);
-        var isWarning = message.Contains("warning", StringComparison.OrdinalIgnoreCase)
-            || message.Contains("warn:", StringComparison.OrdinalIgnoreCase);
+            || message.Contains("cannot", StringComparison.OrdinalIgnoreCase));
 
         var level = isError ? "ERROR" : isWarning ? "WARNING"
             : line.Contains("[stdout]", StringComparison.OrdinalIgnoreCase) ? "INFO"
