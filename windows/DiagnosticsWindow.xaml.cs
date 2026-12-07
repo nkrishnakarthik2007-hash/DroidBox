@@ -308,6 +308,9 @@ finally {
         return "Other";
     }
 
+    private static string FormatDuration(TimeSpan elapsed)
+        => $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+
     private static string BuildSessionTimeline(string[] sessionFiles)
     {
         if (sessionFiles.Length == 0) return "No runtime sessions recorded yet.";
@@ -365,7 +368,7 @@ finally {
                 }
 
                 var duration = startedAt.HasValue && endedAt.HasValue && endedAt >= startedAt
-                    ? " · Duration " + (endedAt.Value - startedAt.Value).ToString(@"hh\:mm\:ss")
+                    ? " · Duration " + FormatDuration(endedAt.Value - startedAt.Value)
                     : "";
                 var summary = $"{timestamp}  ·  PID {pid}  ·  {state}{duration}  ·  {errors} error-like log line(s)";
                 summary += Environment.NewLine + "   " + BuildStageAssessment(lines, start);
