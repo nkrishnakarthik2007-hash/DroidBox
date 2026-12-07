@@ -3,17 +3,23 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 namespace DroidBox.Windows;
 public partial class DiagnosticsWindow : Window
 {
     private readonly string _directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DroidBox", "Logs");
     private string _allText = "";
+    private readonly DispatcherTimer _refreshTimer;
     public DiagnosticsWindow()
     {
         InitializeComponent();
         RefreshLogs();
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _refreshTimer.Tick += (_, _) => { if (IsVisible) RefreshLogs(preserveFollow: true); };
+        _refreshTimer.Start();
+        Closed += (_, _) => _refreshTimer.Stop();
     }
-    private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshLogs();
+    private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshLogs(preserveFollow: true);
     private const string PowerShellBundleCommand = """
 $ErrorActionPreference = 'Stop'
 $logDir = Join-Path $env:LOCALAPPDATA 'DroidBox\Logs'
@@ -66,8 +72,9 @@ finally {
     {
         if (IsLoaded) ApplyFilter();
     }
-    private void RefreshLogs()
+    private void RefreshLogs(bool preserveFollow = false)
     {
+        var followTail = preserveFollow && LogText.ScrollableHeight - LogText.VerticalOffset < 48;
         try
         {
             Directory.CreateDirectory(_directory);
@@ -76,7 +83,7 @@ finally {
             if (files.Length == 0)
             {
                 _allText = "No runtime logs yet.\r\n\r\nWhen you test an APK, DroidBox records runtime output here.\r\nYou can return to this screen after a test.";
-                StatusText.Text = "No log files found · " + _directory;
+                StatusText.Text = "No log files found · " + _directory + " · Live refresh every 3 seconds";
             }
             else
             {
@@ -89,9 +96,10 @@ finally {
                     builder.AppendLine();
                 }
                 _allText = builder.ToString();
-                StatusText.Text = $"{files.Length} recent log file(s) · Showing up to 3,000 lines per file";
+                StatusText.Text = $"{files.Length} recent log file(s) · Showing up to 3,000 lines per file · Live refresh every 3 seconds";
             }
             ApplyFilter();
+            if (followTail) LogText.ScrollToEnd();
         }
         catch (Exception ex)
         {
