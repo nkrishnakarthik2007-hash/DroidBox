@@ -715,7 +715,19 @@ public partial class MainWindow : Window
         public string OriginalPath { get; set; } = "";
         public DateTime ImportedAtUtc { get; set; } = DateTime.MinValue;
         public string? IconPath { get; set; }
-        public string Glyph => string.IsNullOrWhiteSpace(DisplayName) ? "A" : DisplayName[..1].ToUpperInvariant();
+        public string Glyph
+        {
+            get
+            {
+                var words = (DisplayName ?? "").Split(
+                    new[] { ' ', '_', '-', '.', '(', ')' },
+                    StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length == 0) return "A";
+                if (words.Length > 1)
+                    return string.Concat(words.Take(2).Select(word => char.ToUpperInvariant(word[0])));
+                return words[0][..1].ToUpperInvariant();
+            }
+        }
         [JsonIgnore] public ImageSource? Icon { get; set; }
     }
 
