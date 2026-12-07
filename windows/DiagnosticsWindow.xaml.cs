@@ -189,7 +189,7 @@ finally {
                 }
 
                 var duration = startedAt.HasValue && endedAt.HasValue && endedAt >= startedAt
-                    ? " · Duration " + (endedAt.Value - startedAt.Value).ToString(@"hh\\:mm\\:ss")
+                    ? " · Duration " + (endedAt.Value - startedAt.Value).ToString(@"hh\:mm\:ss")
                     : "";
                 var summary = $"{timestamp}  ·  PID {pid}  ·  {state}{duration}  ·  {errors} error-like log line(s)";
                 if (firstFailure is not null)
