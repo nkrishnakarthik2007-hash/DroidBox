@@ -80,6 +80,9 @@ finally {
             Directory.CreateDirectory(_directory);
             var files = Directory.GetFiles(_directory, "*.log")
                 .OrderByDescending(File.GetLastWriteTimeUtc).Take(8).ToArray();
+            SessionTimelineText.Text = BuildSessionTimeline(files
+                .Where(file => Path.GetFileName(file).StartsWith("runtime-", StringComparison.OrdinalIgnoreCase))
+                .Take(4).ToArray());
             if (files.Length == 0)
             {
                 _allText = "No runtime logs yet.\r\n\r\nWhen you test an APK, DroidBox records runtime output here.\r\nYou can return to this screen after a test.";
@@ -108,6 +111,67 @@ finally {
             LogText.Text = _allText;
         }
     }
+    private static string BuildSessionTimeline(string[] sessionFiles)
+    {
+        if (sessionFiles.Length == 0) return "No runtime sessions recorded yet.";
+
+        var sessions = new List<string>();
+        foreach (var file in sessionFiles)
+        {
+            try
+            {
+                var lines = File.ReadLines(file).TakeLast(3000).ToArray();
+                var start = lines.FirstOrDefault(line => line.Contains("Started PID ", StringComparison.OrdinalIgnoreCase));
+                var exit = lines.LastOrDefault(line => line.Contains("Runtime exited with code ", StringComparison.OrdinalIgnoreCase));
+                var errors = lines.Count(line =>
+                    line.Contains("fatal", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("exception", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("failed", StringComparison.OrdinalIgnoreCase)
+                    || line.Contains("error", StringComparison.OrdinalIgnoreCase));
+                var timestamp = File.GetLastWriteTime(file).ToString("yyyy-MM-dd HH:mm:ss");
+                if (start is not null)
+                {
+                    var close = start.IndexOf("] ", StringComparison.Ordinal);
+                    if (close > 1 && DateTimeOffset.TryParse(start[1..(close - 1)], out var startedAt))
+                        timestamp = startedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+                }
+
+                var pid = "unknown";
+                if (start is not null)
+                {
+                    var pidStart = start.IndexOf("Started PID ", StringComparison.OrdinalIgnoreCase) + "Started PID ".Length;
+                    var pidEnd = start.IndexOf(';', pidStart);
+                    if (pidEnd < 0) pidEnd = start.Length;
+                    pid = start[pidStart..pidEnd].Trim();
+                }
+
+                var state = "Start event not recorded";
+                if (start is not null && exit is null) state = "Started · no exit event recorded";
+                if (exit is not null)
+                {
+                    var codeStart = exit.IndexOf("code ", StringComparison.OrdinalIgnoreCase) + 5;
+                    var codeEnd = exit.IndexOf('.', codeStart);
+                    if (codeEnd < 0) codeEnd = exit.Length;
+                    var codeText = exit[codeStart..codeEnd].Trim();
+                    state = int.TryParse(codeText, out var code)
+                        ? code == 0 ? "Exited normally (app rendering unverified)" : "Exited with error code " + code
+                        : "Exit event recorded";
+                }
+
+                sessions.Add($"{timestamp}  ·  PID {pid}  ·  {state}  ·  {errors} error-like log line(s)");
+            }
+            catch (IOException)
+            {
+                sessions.Add(Path.GetFileName(file) + "  ·  Log is currently unavailable");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                sessions.Add(Path.GetFileName(file) + "  ·  Access to this log was denied");
+            }
+        }
+        return sessions.Count == 0 ? "No readable runtime sessions yet." : string.Join(Environment.NewLine, sessions);
+    }
+
     private static string ExplainLine(string line)
     {
         var message = StripPrefix(line);
