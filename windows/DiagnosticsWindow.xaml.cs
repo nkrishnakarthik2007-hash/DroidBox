@@ -84,14 +84,23 @@ public partial class DiagnosticsWindow : Window
     private const string PowerShellBundleCommand = """
 $ErrorActionPreference = 'Stop'
 $logDir = Join-Path $env:LOCALAPPDATA 'DroidBox\Logs'
+$selectedSession = '__SELECTED_SESSION__'
 if (-not (Test-Path -LiteralPath $logDir)) { throw "DroidBox log folder not found: $logDir" }
-$files = Get-ChildItem -LiteralPath $logDir -Filter '*.log' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 5
+$recentFiles = Get-ChildItem -LiteralPath $logDir -Filter '*.log' -File | Sort-Object LastWriteTime -Descending
+if ($selectedSession -ne 'All recent logs') {
+  $files = @($recentFiles | Where-Object { $_.Name -eq $selectedSession } | Select-Object -First 1)
+  if (-not $files) { throw "Selected runtime session was not found: $selectedSession. Refresh Diagnostics and copy the command again." }
+} else {
+  $files = @($recentFiles | Select-Object -First 5)
+}
 if (-not $files) { throw 'No DroidBox log files found. Launch the APK once, then run this command again.' }
 $desktop = [Environment]::GetFolderPath('Desktop')
 $zipPath = Join-Path $desktop ("DroidBox-Logs-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.zip')
 $tempDir = Join-Path $env:TEMP ('DroidBox-Logs-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 try {
+  $failureLines = [System.Collections.Generic.List[string]]::new()
+  $counts = @{}
   foreach ($file in $files) {
     $content = Get-Content -LiteralPath $file.FullName -Raw
     if ($env:USERPROFILE) { $content = $content.Replace($env:USERPROFILE, '%USERPROFILE%') }
@@ -100,26 +109,66 @@ try {
     $content = [regex]::Replace($content, '\bgithub_pat_[A-Za-z0-9_]{20,}\b', '[GITHUB_TOKEN_REDACTED]')
     $content = [regex]::Replace($content, '(?i)(password|passwd|api[_-]?key|access[_-]?token|refresh[_-]?token)\s*[:=]\s*[^\s,;]+', '$1=[REDACTED]')
     Set-Content -LiteralPath (Join-Path $tempDir $file.Name) -Value $content -Encoding UTF8
+
+    foreach ($line in ($content -split '\r?\n')) {
+      if ($line -match '(?i)warning|warn:' -or $line -notmatch '(?i)\[stderr\]|fatal|exception|failed|error|denied|cannot') { continue }
+      $category = 'Other'
+      if ($line -match '(?i)vcruntime|msvcp|dll was not found|0xc0000135') { $category = 'Missing dependency' }
+      elseif ($line -match '(?i)access denied|permission denied|unauthorizedaccess') { $category = 'Permissions' }
+      elseif ($line -match '(?i)vulkan|opengl|egl|d3d|renderer|gpu') { $category = 'Graphics' }
+      elseif ($line -match '(?i)out of memory|allocation failed|not enough memory') { $category = 'Memory' }
+      elseif ($line -match '(?i)address already in use|port already|bind failed') { $category = 'Network / port' }
+      elseif ($line -match '(?i)android initialization|android initialisation|guest boot|system_server') { $category = 'Android startup' }
+      elseif ($line -match '(?i)activitynotfoundexception|install_failed|apk launch|launch package|no activity found') { $category = 'APK launch' }
+      elseif ($line -match '(?i)segmentation fault|access violation|0xc0000005|panic') { $category = 'Runtime crash' }
+      if ($counts.ContainsKey($category)) { $counts[$category]++ } else { $counts[$category] = 1 }
+      if ($failureLines.Count -lt 12) { $failureLines.Add($line) }
+    }
   }
-  $system = @("Windows: $([Environment]::OSVersion.VersionString)", "Architecture: $env:PROCESSOR_ARCHITECTURE", "Log files included: $($files.Count)")
-  Set-Content -LiteralPath (Join-Path $tempDir 'environment.txt') -Value $system -Encoding UTF8
+
+  $summary = [System.Collections.Generic.List[string]]::new()
+  $summary.Add('NKK DROIDBOX DIAGNOSTIC SUMMARY')
+  $summary.Add("Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss K')")
+  $summary.Add("Selected session: $selectedSession")
+  $summary.Add("Windows: $([Environment]::OSVersion.VersionString)")
+  $summary.Add("Architecture: $env:PROCESSOR_ARCHITECTURE")
+  $summary.Add("Log files included: $($files.Count)")
+  $summary.Add('')
+  $summary.Add('GROUPED ERROR COUNTS')
+  if ($counts.Count -eq 0) { $summary.Add('No error-like entries detected in the included logs.') }
+  else { foreach ($key in ($counts.Keys | Sort-Object)) { $summary.Add("$key : $($counts[$key])") } }
+  $summary.Add('')
+  $summary.Add('FIRST DETECTED FAILURE LINES (up to 12)')
+  if ($failureLines.Count -eq 0) { $summary.Add('No failure-like lines detected.') }
+  else { foreach ($line in $failureLines) { $summary.Add($line) } }
+  $summary.Add('')
+  $summary.Add('INTERPRETATION NOTE')
+  $summary.Add('A Windows process start or normal process exit does not prove Android guest boot or APK rendering.')
+  Set-Content -LiteralPath (Join-Path $tempDir 'diagnostic-summary.txt') -Value $summary -Encoding UTF8
+
   Compress-Archive -Path (Join-Path $tempDir '*') -DestinationPath $zipPath -Force
   Write-Host "Created diagnostic bundle: $zipPath" -ForegroundColor Green
-  Write-Host 'Attach this ZIP to your ChatGPT conversation. APK files are not included.'
+  Write-Host 'The ZIP contains selected logs, grouped error counts and troubleshooting context. APK files are not included.'
 }
 finally {
   Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 """;
 
+    private string BuildPowerShellBundleCommand()
+    {
+        var selectedSession = SessionFilter.SelectedItem as string ?? "All recent logs";
+        return PowerShellBundleCommand.Replace("__SELECTED_SESSION__", selectedSession.Replace("'", "''"));
+    }
+
     private void CopyPowerShellCommand_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetText(PowerShellBundleCommand);
+            Clipboard.SetText(BuildPowerShellBundleCommand());
             StatusText.Text = "PowerShell command copied · paste it into PowerShell and upload the ZIP it creates on your Desktop.";
             MessageBox.Show(
-                "PowerShell command copied.\n\nOpen Windows PowerShell, paste the command and press Enter. It creates a sanitized DroidBox-Logs ZIP on your Desktop. Attach that ZIP here in ChatGPT. No GitHub sign-in is needed.",
+                "PowerShell command copied.\n\nOpen Windows PowerShell, paste the command and press Enter. It creates a sanitized DroidBox-Logs ZIP on your Desktop. It includes the selected session (or the five most recent logs), grouped error counts and first failure lines. Review the ZIP before sharing it. No GitHub sign-in is needed.",
                 "DroidBox diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
