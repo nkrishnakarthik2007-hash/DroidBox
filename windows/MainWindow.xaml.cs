@@ -606,6 +606,30 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CopyAppDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
+        var details = string.Join(Environment.NewLine, new[]
+        {
+            "DroidBox app details",
+            $"Name: {entry.DisplayName}",
+            $"Package ID: {(string.IsNullOrWhiteSpace(entry.PackageName) ? "Not available" : entry.PackageName)}",
+            $"Version: {entry.VersionName ?? "Not available"}",
+            $"Version code: {entry.VersionCode?.ToString(CultureInfo.InvariantCulture) ?? "Not available"}",
+            $"File: {entry.ApkPath}",
+            $"Details: {(string.IsNullOrWhiteSpace(MetadataText.Text) ? "Not inspected yet" : MetadataText.Text)}"
+        });
+        try
+        {
+            Clipboard.SetText(details);
+            InspectStatus.Text = "App details copied to clipboard.";
+        }
+        catch (Exception ex)
+        {
+            InspectStatus.Text = "Could not copy app details: " + ex.Message;
+        }
+    }
+
     private void ShowPackageFileButton_Click(object sender, RoutedEventArgs e)
     {
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
