@@ -356,7 +356,7 @@ public partial class MainWindow : Window
 
         var elapsed = DateTime.UtcNow - _runtimeStartedAtUtc.Value;
         var duration = elapsed.TotalHours >= 1
-            ? elapsed.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)
+            ? $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
             : elapsed.ToString(@"mm\:ss", CultureInfo.InvariantCulture);
         SetRuntimeHealth("Runtime process running",
             $"Process ID {_activeRuntimeProcess.Id} · active for {duration}. Android initialisation and app rendering are not yet confirmed.",
