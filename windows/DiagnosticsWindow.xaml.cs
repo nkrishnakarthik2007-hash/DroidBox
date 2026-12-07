@@ -215,7 +215,7 @@ finally {
 
     private static string BuildStageAssessment(string[] lines, string? startEvent)
     {
-        var allText = string.Join("\\n", lines);
+        var allText = string.Join(Environment.NewLine, lines);
         var windowsStage = startEvent is not null
             ? "Process started"
             : ContainsAny(allText, "process.start", "win32exception", "failed to start runtime", "runtime launch failed")
