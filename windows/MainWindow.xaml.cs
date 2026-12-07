@@ -27,6 +27,9 @@ public partial class MainWindow : Window
     private string? _selectedApkPath;
     private string? _runtimePath;
     private Process? _activeRuntimeProcess;
+    private string? _runtimeHealthTitle;
+    private string? _runtimeHealthDetail;
+    private Color? _runtimeHealthColor;
     private UpdateManager? _updateManager;
     private bool _updateCheckRunning;
     private Action? _applyPendingUpdate;
@@ -323,16 +326,14 @@ public partial class MainWindow : Window
         OverviewArchitecture.Text = RuntimeInformation.OSArchitecture.ToString();
         var runtimeReady = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath);
         var runtimeRunning = _activeRuntimeProcess is { HasExited: false };
-        OverviewRuntime.Text = runtimeRunning ? "Running" : runtimeReady ? "Component found" : "Not detected";
-        SidebarRuntimeStatus.Text = runtimeRunning ? "Runtime process running" : runtimeReady ? "Runtime component found" : "Runtime not ready";
-        SidebarRuntimeDot.Fill = runtimeRunning ? new SolidColorBrush(Color.FromRgb(102, 220, 180))
-            : runtimeReady ? new SolidColorBrush(Color.FromRgb(240, 198, 111))
-            : new SolidColorBrush(Color.FromRgb(224, 112, 112));
-        RuntimeHealthDetail.Text = runtimeRunning
-            ? "Process is active · Android environment and app rendering are not yet confirmed."
-            : runtimeReady
-                ? "Executable file found · run diagnostics to test the runtime command."
-                : "Runtime executable missing · choose a runtime or repair this installation.";
+        if (runtimeRunning)
+            SetRuntimeHealth("Runtime process running", "Process is active · Android environment and app rendering are not yet confirmed.", Color.FromRgb(102, 220, 180));
+        else if (_runtimeHealthTitle is not null && _runtimeHealthDetail is not null && _runtimeHealthColor.HasValue)
+            SetRuntimeHealth(_runtimeHealthTitle, _runtimeHealthDetail, _runtimeHealthColor.Value);
+        else if (runtimeReady)
+            SetRuntimeHealth("Runtime component found", "Executable file found · run diagnostics to test the runtime command.", Color.FromRgb(240, 198, 111));
+        else
+            SetRuntimeHealth("Runtime not ready", "Runtime executable missing · choose a runtime or repair this installation.", Color.FromRgb(224, 112, 112));
         FirstRunRuntimeText.Text = runtimeReady
             ? "DroidBox Runtime component is present. This does not confirm Android initialisation or app compatibility."
             : "The bundled runtime was not found. Check the build or open Runtime & compatibility.";
@@ -342,9 +343,23 @@ public partial class MainWindow : Window
 
     private void SetRuntimeHealth(string title, string detail, Color dotColor)
     {
+        _runtimeHealthTitle = title;
+        _runtimeHealthDetail = detail;
+        _runtimeHealthColor = dotColor;
         SidebarRuntimeStatus.Text = title;
         RuntimeHealthDetail.Text = detail;
         SidebarRuntimeDot.Fill = new SolidColorBrush(dotColor);
+        OverviewRuntime.Text = title switch
+        {
+            "Runtime process running" or "Runtime process started" => "Running",
+            "Runtime diagnostics running" => "Testing…",
+            "Runtime diagnostic passed" => "Diagnostic passed",
+            "Runtime diagnostic timed out" => "Timed out",
+            "Runtime diagnostic failed" or "Runtime launch failed" or "Runtime process failed" => "Failed",
+            "Runtime process exited" => "Stopped",
+            "Runtime component found" => "Component found",
+            _ => "Not detected"
+        };
     }
 
     private void ShowLibraryButton_Click(object sender, RoutedEventArgs e)
@@ -424,6 +439,11 @@ public partial class MainWindow : Window
     private void ApplyRuntimeSelection(string? runtimePath)
     {
         _runtimePath = runtimePath;
+        _runtimeHealthTitle = null;
+        _runtimeHealthDetail = null;
+        _runtimeHealthColor = null;
+        RuntimeDiagnosticsText.Clear();
+        RuntimeDiagnosticsText.Visibility = Visibility.Collapsed;
         RuntimePathText.Text = !string.IsNullOrWhiteSpace(_runtimePath) && File.Exists(_runtimePath)
             ? "NKK DroidBox Runtime · " + Path.GetFileName(_runtimePath)
             : "NKK DroidBox Runtime will be auto-detected from this installation.";
@@ -758,6 +778,11 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = "Select Android runtime component", Filter = "Runtime executable (*.exe)|*.exe", CheckFileExists = true };
         if (dialog.ShowDialog() != true) return;
         _runtimePath = dialog.FileName;
+        _runtimeHealthTitle = null;
+        _runtimeHealthDetail = null;
+        _runtimeHealthColor = null;
+        RuntimeDiagnosticsText.Clear();
+        RuntimeDiagnosticsText.Visibility = Visibility.Collapsed;
         var version = FileVersionInfo.GetVersionInfo(_runtimePath).FileVersion;
         RuntimePathText.Text = string.IsNullOrWhiteSpace(version) ? Path.GetFileName(_runtimePath) : $"{Path.GetFileName(_runtimePath)} • {version}";
         UpdateRunButton();
@@ -765,6 +790,7 @@ public partial class MainWindow : Window
     }
     private async void CheckRuntimeButton_Click(object sender, RoutedEventArgs e)
     {
+        RuntimeDiagnosticsText.Visibility = Visibility.Visible;
         if (string.IsNullOrWhiteSpace(_runtimePath) || !File.Exists(_runtimePath))
         {
             RuntimeDiagnosticsText.Text = "Select a runtime executable first.";
@@ -780,7 +806,12 @@ public partial class MainWindow : Window
             psi.ArgumentList.Add("diagnostics");
             psi.ArgumentList.Add("--json");
             process = new Process { StartInfo = psi };
-            if (!process.Start()) { RuntimeDiagnosticsText.Text = "Could not start runtime diagnostics."; return; }
+            if (!process.Start())
+            {
+                RuntimeDiagnosticsText.Text = "Could not start runtime diagnostics.";
+                SetRuntimeHealth("Runtime diagnostic failed", "Windows could not start the runtime diagnostics command.", Color.FromRgb(224, 112, 112));
+                return;
+            }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
             var stdout = ReadBoundedAsync(process.StandardOutput, 24_000, timeout.Token);
             var stderr = ReadBoundedAsync(process.StandardError, 8_000, timeout.Token);
