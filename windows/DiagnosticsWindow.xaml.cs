@@ -133,6 +133,10 @@ finally {
     {
         if (IsLoaded) ApplyFilter();
     }
+    private void ErrorCategoryFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (IsLoaded) ApplyFilter();
+    }
     private void RefreshLogs(bool preserveFollow = false)
     {
         var followTail = preserveFollow && Math.Max(0, LogText.ExtentHeight - LogText.ViewportHeight) - LogText.VerticalOffset < 48;
@@ -455,21 +459,42 @@ finally {
     private void ApplyFilter()
     {
         if (LogText is null) return;
-        var selected = (LevelFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All messages";
+        var selectedLevel = (LevelFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All messages";
+        var selectedCategory = (ErrorCategoryFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All categories";
         var query = SearchBox.Text.Trim();
-        var lines = _allText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-        var filtered = lines.Where(line =>
+        var lines = _allText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+        var filtered = new List<string>();
+        var includeFailureContinuation = false;
+
+        foreach (var line in lines)
         {
-            var matchLevel = selected switch
+            var isError = line.StartsWith("ERROR  ·", StringComparison.OrdinalIgnoreCase);
+            var isFailureContinuation = line.TrimStart().StartsWith("POSSIBLE CAUSE  ·", StringComparison.OrdinalIgnoreCase);
+            var matchesLevel = selectedLevel switch
             {
-                "Errors only" => line.Contains("ERROR", StringComparison.OrdinalIgnoreCase),
+                "Errors only" => isError || isFailureContinuation,
                 "Warnings" => line.Contains("WARNING", StringComparison.OrdinalIgnoreCase),
                 "DroidBox only" => line.Contains("DROIDBOX", StringComparison.OrdinalIgnoreCase),
                 _ => true
             };
-            return matchLevel && (query.Length == 0 || line.Contains(query, StringComparison.OrdinalIgnoreCase));
-        });
+
+            var matchesCategory = selectedCategory == "All categories"
+                || (isError && string.Equals(CategorizeFailure(line), selectedCategory, StringComparison.OrdinalIgnoreCase));
+            var includeLine = selectedCategory == "All categories"
+                ? matchesLevel
+                : matchesLevel && (matchesCategory || (isFailureContinuation && includeFailureContinuation));
+
+            if (query.Length > 0 && !line.Contains(query, StringComparison.OrdinalIgnoreCase))
+                includeLine = false;
+
+            if (includeLine) filtered.Add(line);
+            includeFailureContinuation = isError && matchesCategory && matchesLevel
+                && (query.Length == 0 || line.Contains(query, StringComparison.OrdinalIgnoreCase));
+        }
+
         LogText.Text = string.Join(Environment.NewLine, filtered);
+        if (selectedCategory != "All categories")
+            StatusText.Text = $"Category filter · {selectedCategory} · {filtered.Count} matching visible line(s)";
     }
     private void Copy_Click(object sender, RoutedEventArgs e)
     {
