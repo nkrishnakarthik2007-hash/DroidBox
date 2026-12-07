@@ -41,6 +41,42 @@ public partial class DiagnosticsWindow : Window
 
         StatusText.Text = "No detected error in the visible logs. Try another session or choose All messages.";
     }
+    private void PreviousFailure_Click(object sender, RoutedEventArgs e) => NavigateFailure(-1);
+    private void NextFailure_Click(object sender, RoutedEventArgs e) => NavigateFailure(1);
+
+    private void NavigateFailure(int direction)
+    {
+        var lines = LogText.Text.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+        var failures = new List<(int Line, int Start, int Length)>();
+        var characterIndex = 0;
+        for (var lineIndex = 0; lineIndex < lines.Length; lineIndex++)
+        {
+            var line = lines[lineIndex];
+            if (line.StartsWith("ERROR  ·", StringComparison.OrdinalIgnoreCase))
+                failures.Add((lineIndex, characterIndex, line.Length));
+            characterIndex += line.Length + Environment.NewLine.Length;
+        }
+
+        if (failures.Count == 0)
+        {
+            StatusText.Text = "No detected errors in the visible logs. Try another session or choose All messages.";
+            return;
+        }
+
+        var currentLine = LogText.GetLineIndexFromCharacterIndex(LogText.SelectionStart);
+        var target = direction > 0
+            ? failures.FirstOrDefault(item => item.Line > currentLine)
+            : failures.LastOrDefault(item => item.Line < currentLine);
+        if (direction > 0 && target == default) target = failures[0];
+        if (direction < 0 && target == default) target = failures[^1];
+
+        LogText.Focus();
+        LogText.Select(target.Start, target.Length);
+        LogText.ScrollToLine(target.Line);
+        var position = failures.FindIndex(item => item.Line == target.Line) + 1;
+        StatusText.Text = $"Error {position} of {failures.Count} · Use Previous error and Next error to navigate.";
+    }
+
     private void SessionFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded && !_updatingSessionFilter) RefreshLogs(preserveFollow: true);
