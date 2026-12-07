@@ -103,6 +103,13 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Escape && AppLibraryList.IsKeyboardFocusWithin)
+        {
+            AppSearchBox.Focus();
+            AppSearchBox.CaretIndex = AppSearchBox.Text.Length;
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape && AppSearchBox.IsKeyboardFocusWithin && !string.IsNullOrWhiteSpace(AppSearchBox.Text))
         {
             AppSearchBox.Clear();
