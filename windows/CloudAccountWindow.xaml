@@ -6,33 +6,8 @@
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
         Background="#0E1424" Foreground="#F4F6FF">
     <Window.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="Background" Value="#6257E8"/>
-            <Setter Property="BorderBrush" Value="#8B80FF"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="15,9"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#202A40"/>
-            <Setter Property="BorderBrush" Value="#384762"/>
-            <Setter Property="Foreground" Value="#DCE3F5"/>
-        </Style>
-    </Window.Resources>
+        <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource DroidBoxQuietButton}"/>
+    </Window.Resources>ces>
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
