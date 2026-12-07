@@ -33,6 +33,13 @@
                         <Button Content="Open data folder" Click="OpenDataFolderButton_Click" HorizontalAlignment="Left" Margin="0,12,0,0" Background="#26344B" BorderBrush="#43516D" Padding="14,8"/>
                     </StackPanel>
                 </Border>
+                <Border Background="#1B263A" BorderBrush="#35435F" BorderThickness="1" CornerRadius="14" Padding="18" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="UPDATES" Foreground="#BEB5FF" FontSize="10" FontWeight="Bold"/>
+                        <TextBlock Text="DroidBox checks the stable GitHub release channel. Preview releases are not installed automatically." Foreground="#AAB7D0" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,10"/>
+                        <Button Content="Check for updates now" Click="CheckUpdatesButton_Click" HorizontalAlignment="Left" Background="#26344B" BorderBrush="#43516D" Padding="14,8"/>
+                    </StackPanel>
+                </Border>
                 <Border Background="#1B263A" BorderBrush="#35435F" BorderThickness="1" CornerRadius="14" Padding="18">
                     <StackPanel>
                         <TextBlock Text="DIAGNOSTICS" Foreground="#BEB5FF" FontSize="10" FontWeight="Bold"/>
