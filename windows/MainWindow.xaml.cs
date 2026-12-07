@@ -490,7 +490,7 @@ public partial class MainWindow : Window
         AppCountText.Text = $"  ·  {_apps.Count} app{(_apps.Count == 1 ? "" : "s")}";
         OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
         UpdateLibraryEmptyStates();
-        InspectStatus.Text = "App library refreshed.";
+        InspectStatus.Text = "App library refreshed. Missing package files remain listed so their saved entries are not lost.";
     }
     private void OpenSettingsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -684,9 +684,11 @@ public partial class MainWindow : Window
         {
             if (!File.Exists(LibraryIndexPath)) return;
             var saved = JsonSerializer.Deserialize<List<ApkLibraryEntry>>(File.ReadAllText(LibraryIndexPath)) ?? new();
-            foreach (var entry in saved.Where(a => !string.IsNullOrWhiteSpace(a.ApkPath) && File.Exists(a.ApkPath) && IsSupportedPackage(a.ApkPath)))
+            foreach (var entry in saved.Where(a => !string.IsNullOrWhiteSpace(a.ApkPath) && IsSupportedPackage(a.ApkPath)))
             {
-                entry.Icon = LoadPackageIcon(entry.IconPath);
+                // Keep missing-file entries in the index so a moved or temporarily
+                // disconnected package does not silently disappear on the next save.
+                entry.Icon = File.Exists(entry.ApkPath) ? LoadPackageIcon(entry.IconPath) : null;
                 _apps.Add(entry);
             }
             UpdateLibraryEmptyStates();
@@ -738,6 +740,9 @@ public partial class MainWindow : Window
                 return words[0][..1].ToUpperInvariant();
             }
         }
+        [JsonIgnore] public string LibraryStatus => File.Exists(ApkPath)
+            ? PackageSummary
+            : "File missing · original path retained";
         [JsonIgnore] public ImageSource? Icon { get; set; }
     }
 
