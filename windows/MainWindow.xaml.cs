@@ -656,12 +656,22 @@ public partial class MainWindow : Window
         if (AppLibraryList.SelectedItem is not ApkLibraryEntry entry) return;
         var answer = MessageBox.Show($"Remove {entry.DisplayName} from the DroidBox library? The original APK file on your PC will not be deleted.", "Remove app", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
+        _inspection?.Cancel();
         _apps.Remove(entry);
-        if (string.Equals(_selectedApkPath, entry.ApkPath, StringComparison.OrdinalIgnoreCase)) _selectedApkPath = null;
-        try { if (File.Exists(entry.ApkPath)) File.Delete(entry.ApkPath); } catch { }
+        if (string.Equals(_selectedApkPath, entry.ApkPath, StringComparison.OrdinalIgnoreCase))
+        {
+            _selectedApkPath = null;
+            SelectedAppDetailsPanel.Visibility = Visibility.Collapsed;
+        }
+        // Removing an entry only updates the DroidBox index. The user's APK file is never deleted.
         SaveAppLibrary();
+        _appView?.Refresh();
+        AppLibraryList.SelectedItem = null;
         FileInfoText.Text = "Select an app from your library, or add another APK.";
-        InspectStatus.Text = "";
+        InspectStatus.Text = "App removed from the library. The original package file is still on your PC.";
+        UpdateRunButton();
+        UpdateLibraryEmptyStates();
+        OverviewAppCount.Text = _apps.Count.ToString(CultureInfo.InvariantCulture);
         MetadataText.Text = "";
         UpdateRunButton();
         UpdateLibraryEmptyStates();
