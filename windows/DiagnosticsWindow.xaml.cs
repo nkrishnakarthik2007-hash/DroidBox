@@ -192,6 +192,7 @@ finally {
                     ? " · Duration " + (endedAt.Value - startedAt.Value).ToString(@"hh\:mm\:ss")
                     : "";
                 var summary = $"{timestamp}  ·  PID {pid}  ·  {state}{duration}  ·  {errors} error-like log line(s)";
+                summary += Environment.NewLine + "   " + BuildStageAssessment(lines, start);
                 if (firstFailure is not null)
                 {
                     var firstMessage = StripPrefix(firstFailure);
@@ -211,6 +212,32 @@ finally {
         }
         return sessions.Count == 0 ? "No readable runtime sessions yet." : string.Join(Environment.NewLine, sessions);
     }
+
+    private static string BuildStageAssessment(string[] lines, string? startEvent)
+    {
+        var allText = string.Join("\\n", lines);
+        var windowsStage = startEvent is not null
+            ? "Process started"
+            : ContainsAny(allText, "process.start", "win32exception", "failed to start runtime", "runtime launch failed")
+                ? "Launch error recorded" : "Not confirmed";
+
+        var androidStage = ContainsAny(allText,
+            "android boot completed", "guest boot completed", "system boot completed", "sys.boot_completed=1", "android guest ready")
+            ? "Boot signal recorded"
+            : ContainsAny(allText, "android initialization failed", "android initialisation failed", "guest boot failed", "failed to start system_server")
+                ? "Initialisation error recorded" : "Not confirmed";
+
+        var apkStage = ContainsAny(allText,
+            "activitynotfoundexception", "install_failed", "unable to find explicit activity", "no activity found", "apk launch failed", "failed to launch package")
+            ? "APK launch error recorded"
+            : ContainsAny(allText, "apk launch succeeded", "successfully launched package", "activity started for package")
+                ? "Launch signal recorded · rendering unverified" : "Not confirmed";
+
+        return $"STAGES  ·  Windows: {windowsStage}  ·  Android: {androidStage}  ·  APK: {apkStage}";
+    }
+
+    private static bool ContainsAny(string source, params string[] patterns)
+        => patterns.Any(pattern => source.Contains(pattern, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsFailureLine(string line)
     {
