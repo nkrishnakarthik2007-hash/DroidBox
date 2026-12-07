@@ -67,6 +67,10 @@ jobs:
           $probeCode = "import runpy,sys; sys.path.insert(0, sys.argv.pop(1)); runpy.run_module('scripts.apk_inspector', run_name='__main__')"
           & $pythonExe -c $probeCode $rootFull --help
           if ($LASTEXITCODE -ne 0) { throw "Bundled APK inspector failed its startup check." }
+          # The startup probe can recreate bytecode caches; clean again after executing it.
+          Get-ChildItem $scriptsDir -Directory -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+          Get-ChildItem $scriptsDir -File -Include "*.pyc","*.pyo" -Recurse | Remove-Item -Force
+          if (Get-ChildItem $scriptsDir -Recurse -Force | Where-Object { $_.Name -eq "__pycache__" -or $_.Extension -in @(".pyc", ".pyo") }) { throw "Python bytecode cache found after the APK inspector startup check." }
 
 
       - name: Bundle the source-built Lunaria Windows x64 runtime
